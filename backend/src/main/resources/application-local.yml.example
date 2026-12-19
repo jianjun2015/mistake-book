@@ -1,0 +1,28 @@
+# 本地开发配置示例
+# 用法：复制为 backend/config/application-local.yml（已被 .gitignore 忽略，且在 jar 之外不会被打包），
+# 在 backend/ 目录下执行 mvn spring-boot:run 时会自动加载（SPRING_PROFILES_ACTIVE=local 为默认 profile）。
+
+spring:
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/mistakebook?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: your-local-mysql-password
+  jpa:
+    show-sql: true
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: your-local-redis-password
+    mongodb:
+      uri: mongodb://127.0.0.1:27017/mistakebook
+
+app:
+  cors:
+    allowed-origins: http://localhost:5173,http://localhost:3000
+  docs:
+    enabled: true
+
+logging:
+  level:
+    com.mistakebook: DEBUG

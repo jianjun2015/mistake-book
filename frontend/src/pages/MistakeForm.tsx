@@ -199,7 +199,7 @@ const MistakeFormPage: React.FC = () => {
                 </p>
                 <p className="ant-upload-text">点击或拖拽图片到此区域上传</p>
                 <p className="ant-upload-hint">
-                  支持 JPG/PNG/GIF 格式，单次上传不超过10MB，最多5张
+                  支持 JPG/PNG/GIF/WEBP 格式，单次上传不超过10MB，最多5张
                 </p>
               </Upload.Dragger>
             </Form.Item>

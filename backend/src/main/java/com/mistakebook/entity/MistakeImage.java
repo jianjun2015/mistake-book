@@ -19,7 +19,13 @@ public class MistakeImage {
     private Long id;
 
     /**
-     * 关联的错题ID
+     * 图片归属用户ID（错题创建前暂存图片 mistakeId=0 时也记录归属，防止跨用户关联/删除）
+     */
+    @Column(name = "user_id")
+    private Long userId;
+
+    /**
+     * 关联的错题ID，0 表示尚未关联到具体错题的暂存图片
      */
     @Column(name = "mistake_id", nullable = false)
     private Long mistakeId;

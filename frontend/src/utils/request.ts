@@ -53,8 +53,10 @@ request.interceptors.response.use(
       config._retryCount = 0;
     }
 
-    // 判断是否需要重试
-    const shouldRetry = 
+    // 仅对幂等的 GET 请求重试，避免 POST/PUT/DELETE 重试造成重复提交/重复删除
+    const isIdempotent = (config.method || 'get').toLowerCase() === 'get';
+    const shouldRetry =
+      isIdempotent &&
       config._retryCount < MAX_RETRIES && (
         !error.response || // 网络错误
         (error.response.status >= 500) || // 服务器错误

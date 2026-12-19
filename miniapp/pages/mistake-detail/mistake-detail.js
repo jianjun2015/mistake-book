@@ -1,5 +1,5 @@
 // pages/mistake-detail/mistake-detail.js
-const { get, del } = require('../../utils/request');
+const { get, put, del } = require('../../utils/request');
 const { BASE_URL } = require('../../utils/request');
 const app = getApp();
 
@@ -62,7 +62,7 @@ Page({
   async handleStatusChange(e) {
     const status = e.currentTarget.dataset.status;
     try {
-      await get(`/api/mistakes/${this.data.id}/status`, { status });
+      await put(`/api/mistakes/${this.data.id}/status?status=${status}`);
       wx.showToast({ title: '状态更新成功', icon: 'success' });
       this.loadMistake();
     } catch (err) {

@@ -1,5 +1,5 @@
 // pages/mistake-list/mistake-list.js
-const { get, del } = require('../../utils/request');
+const { get, put, del } = require('../../utils/request');
 const app = getApp();
 
 Page({
@@ -103,7 +103,7 @@ Page({
     const { id, status } = e.currentTarget.dataset;
     
     try {
-      await get(`/api/mistakes/${id}/status`, { status });
+      await put(`/api/mistakes/${id}/status?status=${status}`);
       wx.showToast({ title: '状态更新成功', icon: 'success' });
       this.refreshList();
     } catch (err) {

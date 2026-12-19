@@ -1,5 +1,7 @@
 package com.mistakebook.dto;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -42,6 +44,8 @@ public class MistakeRequest {
     /**
      * 难度 1-5
      */
+    @Min(value = 1, message = "难度最小为1")
+    @Max(value = 5, message = "难度最大为5")
     private Integer difficulty;
 
     /**

@@ -23,14 +23,14 @@ public interface PerformanceService {
     PerformanceCategory addCategory(Long userId, PerformanceCategory category);
 
     /**
-     * 更新分类
+     * 更新分类（仅限本人）
      */
-    PerformanceCategory updateCategory(Long id, PerformanceCategory category);
+    PerformanceCategory updateCategory(Long userId, Long id, PerformanceCategory category);
 
     /**
-     * 删除分类
+     * 删除分类（仅限本人）
      */
-    void deleteCategory(Long id);
+    void deleteCategory(Long userId, Long id);
 
     /**
      * 获取记录列表
@@ -43,14 +43,14 @@ public interface PerformanceService {
     PerformanceRecord addRecord(Long userId, PerformanceRecord record);
 
     /**
-     * 更新记录
+     * 更新记录（仅限本人）
      */
-    PerformanceRecord updateRecord(Long id, PerformanceRecord record);
+    PerformanceRecord updateRecord(Long userId, Long id, PerformanceRecord record);
 
     /**
-     * 删除记录
+     * 删除记录（仅限本人）
      */
-    void deleteRecord(Long id);
+    void deleteRecord(Long userId, Long id);
 
     /**
      * 获取总结列表
@@ -63,7 +63,7 @@ public interface PerformanceService {
     PerformanceSummary generateSummary(Long userId, String periodName, LocalDate startDate, LocalDate endDate);
 
     /**
-     * 更新总结
+     * 更新总结（仅限本人）
      */
-    PerformanceSummary updateSummary(Long id, String studentSummary, String improvementPlan, String parentComment);
+    PerformanceSummary updateSummary(Long userId, Long id, String studentSummary, String improvementPlan, String parentComment);
 }

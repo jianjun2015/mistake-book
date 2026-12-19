@@ -34,19 +34,20 @@ Page({
       const userInfo = app.globalData.userInfo;
       this.setData({ userInfo });
 
-      // 获取错题统计
-      const listRes = await get('/api/mistakes', { page: 1, size: 1000 });
-      const mistakes = listRes.data.content || [];
-      
+      // 统计走后端聚合接口，最近错题只拉第一页 5 条
+      const [statsRes, listRes] = await Promise.all([
+        get('/api/mistakes/stats'),
+        get('/api/mistakes', { page: 1, size: 5 })
+      ]);
+
       const stats = {
-        total: listRes.data.totalElements || 0,
-        mastered: mistakes.filter(m => m.status === 2).length,
-        halfMastered: mistakes.filter(m => m.status === 1).length,
-        notMastered: mistakes.filter(m => m.status === 0).length
+        total: statsRes.data.total || 0,
+        mastered: statsRes.data.mastered || 0,
+        halfMastered: statsRes.data.halfMastered || 0,
+        notMastered: statsRes.data.notMastered || 0
       };
 
-      // 获取最近错题
-      const recentMistakes = mistakes.slice(0, 5);
+      const recentMistakes = listRes.data.content || [];
 
       this.setData({
         stats,

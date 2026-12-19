@@ -1,14 +1,16 @@
 package com.mistakebook.controller;
 
-import com.mistakebook.config.StorageProperties;
 import com.mistakebook.dto.MistakeResponse;
 import com.mistakebook.entity.MistakeImage;
+import com.mistakebook.exception.BusinessException;
 import com.mistakebook.repository.MistakeImageRepository;
+import com.mistakebook.repository.MistakeRepository;
+import com.mistakebook.service.FileStorageService;
 import com.mistakebook.util.Result;
+import com.mistakebook.util.UserContext;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
@@ -17,17 +19,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.net.MalformedURLException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 /**
  * 图片管理控制器
@@ -38,13 +35,16 @@ import java.util.UUID;
 @RequestMapping("/api/images")
 public class ImageController {
 
-    private final StorageProperties storageProperties;
+    private final FileStorageService fileStorageService;
     private final MistakeImageRepository mistakeImageRepository;
+    private final MistakeRepository mistakeRepository;
 
-    @Autowired
-    public ImageController(StorageProperties storageProperties, MistakeImageRepository mistakeImageRepository) {
-        this.storageProperties = storageProperties;
+    public ImageController(FileStorageService fileStorageService,
+                           MistakeImageRepository mistakeImageRepository,
+                           MistakeRepository mistakeRepository) {
+        this.fileStorageService = fileStorageService;
         this.mistakeImageRepository = mistakeImageRepository;
+        this.mistakeRepository = mistakeRepository;
     }
 
     @Operation(summary = "上传错题图片")
@@ -54,91 +54,64 @@ public class ImageController {
             @RequestParam(value = "mistakeId", required = false) Long mistakeId,
             @RequestParam(value = "imageType", defaultValue = "1") Integer imageType) {
 
-        log.info("图片上传请求: originalFilename={}, size={}, mistakeId={}, imageType={}", 
-                file.getOriginalFilename(), file.getSize(), mistakeId, imageType);
+        Long userId = UserContext.getCurrentUserId();
+        log.info("图片上传请求: userId={}, size={}, mistakeId={}, imageType={}",
+                userId, file.getSize(), mistakeId, imageType);
 
-        if (file.isEmpty()) {
-            log.warn("图片上传失败: 文件为空");
-            return Result.error(400, "请选择上传文件");
+        // 若指定了错题，必须是本人的错题
+        if (mistakeId != null && mistakeId > 0
+                && !mistakeRepository.existsByIdAndUserId(mistakeId, userId)) {
+            throw BusinessException.notFound("错题不存在");
         }
 
-        try {
-            // 生成唯一文件名
-            String originalFilename = file.getOriginalFilename();
-            String extension = "";
-            if (originalFilename != null && originalFilename.contains(".")) {
-                extension = originalFilename.substring(originalFilename.lastIndexOf("."));
-            }
-            String newFilename = UUID.randomUUID().toString().replace("-", "") + extension;
+        // 类型白名单 + 文件头校验后落盘
+        FileStorageService.StoredFile stored = fileStorageService.store(file);
 
-            // 创建上传目录
-            Path uploadPath = Paths.get(storageProperties.getUploadDir());
-            if (!Files.exists(uploadPath)) {
-                Files.createDirectories(uploadPath);
-                log.info("创建上传目录: {}", uploadPath.toAbsolutePath());
-            }
+        Long attachMistakeId = mistakeId != null ? mistakeId : 0L;
+        MistakeImage image = new MistakeImage();
+        image.setUserId(userId);
+        image.setMistakeId(attachMistakeId);
+        image.setImageUrl(stored.url());
+        image.setImageType(imageType);
+        image.setSortOrder(mistakeImageRepository
+                .findByMistakeIdOrderBySortOrderAsc(attachMistakeId).size() + 1);
+        image = mistakeImageRepository.save(image);
 
-            // 保存文件
-            Path targetPath = uploadPath.resolve(newFilename);
-            Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
-            log.info("图片保存成功: path={}, size={}", targetPath.toAbsolutePath(), file.getSize());
+        Map<String, Object> result = new HashMap<>();
+        result.put("id", image.getId());
+        result.put("imageUrl", image.getImageUrl());
+        result.put("imageType", image.getImageType());
 
-            // 保存图片记录
-            MistakeImage image = new MistakeImage();
-            image.setMistakeId(mistakeId != null ? mistakeId : 0L);
-            image.setImageUrl("/uploads/" + newFilename);
-            image.setImageType(imageType);
-            image.setSortOrder(mistakeImageRepository.findByMistakeIdOrderBySortOrderAsc(
-                    mistakeId != null ? mistakeId : 0L).size() + 1);
-            image = mistakeImageRepository.save(image);
-
-            Map<String, Object> result = new HashMap<>();
-            result.put("id", image.getId());
-            result.put("imageUrl", image.getImageUrl());
-            result.put("imageType", image.getImageType());
-            
-            log.info("图片上传完成: id={}, imageUrl={}", image.getId(), image.getImageUrl());
-            return Result.success("图片上传成功", result);
-
-        } catch (IOException e) {
-            log.error("图片上传IO异常: originalFilename={}", file.getOriginalFilename(), e);
-            return Result.error("图片上传失败: " + e.getMessage());
-        } catch (Exception e) {
-            log.error("图片上传异常: originalFilename={}", file.getOriginalFilename(), e);
-            return Result.error("图片上传失败: " + e.getMessage());
-        }
+        log.info("图片上传完成: userId={}, id={}, imageUrl={}", userId, image.getId(), image.getImageUrl());
+        return Result.success("图片上传成功", result);
     }
 
     @Operation(summary = "删除图片")
     @DeleteMapping("/{id}")
     public Result<Void> deleteImage(@PathVariable Long id) {
-        log.info("删除图片请求: id={}", id);
+        Long userId = UserContext.getCurrentUserId();
+        log.info("删除图片请求: userId={}, id={}", userId, id);
         MistakeImage image = mistakeImageRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.error("图片不存在: id={}", id);
-                    return new RuntimeException("图片不存在");
-                });
+                .orElseThrow(() -> BusinessException.notFound("图片不存在"));
 
-        // 删除物理文件
-        try {
-            Path filePath = Paths.get(storageProperties.getUploadDir())
-                    .resolve(Paths.get(image.getImageUrl()).getFileName())
-                    .normalize();
-            Files.deleteIfExists(filePath);
-            log.info("物理文件删除: path={}", filePath.toAbsolutePath());
-        } catch (IOException e) {
-            log.warn("物理文件删除失败: id={}, error={}", id, e.getMessage());
+        if (!isOwner(image, userId)) {
+            log.warn("删除图片被拒绝: userId={}, imageId={}", userId, id);
+            throw BusinessException.forbidden("无权删除该图片");
         }
 
+        fileStorageService.deleteByUrl(image.getImageUrl());
         mistakeImageRepository.delete(image);
-        log.info("图片记录删除成功: id={}", id);
+        log.info("图片删除成功: userId={}, id={}", userId, id);
         return Result.success("图片删除成功", null);
     }
 
     @Operation(summary = "获取错题图片列表")
     @GetMapping("/mistake/{mistakeId}")
     public Result<List<MistakeResponse.ImageInfo>> getImages(@PathVariable Long mistakeId) {
-        log.info("获取错题图片列表: mistakeId={}", mistakeId);
+        Long userId = UserContext.getCurrentUserId();
+        if (!mistakeRepository.existsByIdAndUserId(mistakeId, userId)) {
+            throw BusinessException.notFound("错题不存在");
+        }
         List<MistakeImage> images = mistakeImageRepository.findByMistakeIdOrderBySortOrderAsc(mistakeId);
         List<MistakeResponse.ImageInfo> result = new ArrayList<>();
         for (MistakeImage img : images) {
@@ -149,31 +122,42 @@ public class ImageController {
             info.setSortOrder(img.getSortOrder());
             result.add(info);
         }
-        log.info("错题图片列表: mistakeId={}, count={}", mistakeId, result.size());
+        log.info("错题图片列表: userId={}, mistakeId={}, count={}", userId, mistakeId, result.size());
         return Result.success(result);
     }
 
     @Operation(summary = "访问图片")
-    @GetMapping("/{filename}")
+    @GetMapping("/file/{filename}")
     public ResponseEntity<Resource> getImage(@PathVariable String filename) throws MalformedURLException {
-        log.debug("访问图片: filename={}", filename);
-        Path filePath = Paths.get(storageProperties.getUploadDir()).resolve(filename).normalize();
-        Resource resource = new UrlResource(filePath.toUri());
-
-        if (!resource.exists()) {
-            log.warn("图片文件不存在: filename={}", filename);
+        Path filePath = fileStorageService.resolveExisting(filename);
+        if (filePath == null) {
             return ResponseEntity.notFound().build();
         }
+        Resource resource = new UrlResource(filePath.toUri());
 
-        String contentType = "image/jpeg";
-        if (filename.endsWith(".png")) contentType = "image/png";
-        else if (filename.endsWith(".gif")) contentType = "image/gif";
-        else if (filename.endsWith(".webp")) contentType = "image/webp";
-        else if (filename.endsWith(".svg")) contentType = "image/svg+xml";
+        String contentType = MediaType.APPLICATION_OCTET_STREAM_VALUE;
+        String lower = filename.toLowerCase();
+        if (lower.endsWith(".png")) contentType = MediaType.IMAGE_PNG_VALUE;
+        else if (lower.endsWith(".gif")) contentType = MediaType.IMAGE_GIF_VALUE;
+        else if (lower.endsWith(".webp")) contentType = "image/webp";
+        else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) contentType = MediaType.IMAGE_JPEG_VALUE;
 
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(contentType))
                 .header(HttpHeaders.CACHE_CONTROL, "max-age=3600")
                 .body(resource);
+    }
+
+    /**
+     * 判断图片归属：优先用图片记录上的 userId；历史数据（userId 为空）回退为校验所属错题的归属。
+     */
+    private boolean isOwner(MistakeImage image, Long userId) {
+        if (userId.equals(image.getUserId())) {
+            return true;
+        }
+        if (image.getUserId() == null && image.getMistakeId() != null && image.getMistakeId() > 0) {
+            return mistakeRepository.existsByIdAndUserId(image.getMistakeId(), userId);
+        }
+        return false;
     }
 }

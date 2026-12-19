@@ -1,18 +1,21 @@
 # Application Configuration
+# 说明：所有敏感配置均通过环境变量注入，本地开发请使用 application-local.yml（已在 .gitignore 中忽略）。
 spring:
   application:
     name: mistake-book
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
   # 数据源配置
   datasource:
-    url: jdbc:mysql://122.51.45.199:3306/mistakebook?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:mistakebook}?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
     driver-class-name: com.mysql.cj.jdbc.Driver
-    username: root
-    password: "Admin@2026!Mysql"
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:}
   jpa:
     database-platform: org.hibernate.dialect.MySQLDialect
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    show-sql: ${JPA_SHOW_SQL:false}
     properties:
       hibernate:
         format_sql: true
@@ -24,30 +27,46 @@ spring:
   # Redis 配置
   data:
     redis:
-      host: 122.51.45.199
-      port: 6379
-      password: "123456"
-      database: 0
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
       timeout: 3000
     # MongoDB 配置
     mongodb:
-      uri: mongodb://122.51.45.199:27017/mistakebook
+      uri: ${MONGODB_URI:mongodb://127.0.0.1:27017/mistakebook}
 
 server:
-  port: 9999
+  port: ${SERVER_PORT:9999}
+
+# 接口文档开关（Knife4j / springdoc）：生产环境默认关闭，关闭后 /doc.html、/v3/api-docs 均 404
+springdoc:
+  api-docs:
+    enabled: ${DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${DOCS_ENABLED:false}
+knife4j:
+  enable: ${DOCS_ENABLED:false}
 
 app:
   storage:
-    upload-dir: ./uploads
+    upload-dir: ${UPLOAD_DIR:./uploads}
+  # 允许跨域的来源，多个用逗号分隔；生产环境必须配置为具体的前端域名
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  # 是否开放接口文档（Knife4j/Swagger），生产环境必须为 false
+  docs:
+    enabled: ${DOCS_ENABLED:false}
 
 jwt:
-  secret: mistake-book-jwt-secret-key-must-be-at-least-32-characters-long-for-hs256
-  expiration: 604800000  # 7天 (毫秒)
+  # 生产环境必须通过环境变量注入不少于 32 字符的随机密钥
+  secret: ${JWT_SECRET:dev-only-secret-do-not-use-in-production-0123456789}
+  expiration: ${JWT_EXPIRATION:604800000}  # 7天 (毫秒)
 
 # 日志配置
 logging:
   level:
-    com.mistakebook: DEBUG
+    com.mistakebook: ${LOG_LEVEL:INFO}
     org.springframework.web: INFO
   file:
     name: ./logs/mistake-book.log

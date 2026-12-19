@@ -3,6 +3,10 @@
     {
       "source": "/api/(.*)",
       "destination": "http://68ec515f.r8.cpolar.top/api/$1"
+    },
+    {
+      "source": "/uploads/(.*)",
+      "destination": "http://68ec515f.r8.cpolar.top/uploads/$1"
     }
   ]
 }

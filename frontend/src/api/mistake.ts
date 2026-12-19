@@ -8,6 +8,16 @@ export const getMistakeList = (page: number = 1, size: number = 10) => {
   });
 };
 
+// 掌握情况统计
+export const getMistakeStats = () => {
+  return request.get<any, ApiResponse<{
+    total: number;
+    notMastered: number;
+    halfMastered: number;
+    mastered: number;
+  }>>('/mistakes/stats');
+};
+
 // 获取错题详情
 export const getMistake = (id: number) => {
   return request.get<any, ApiResponse<Mistake>>(`/mistakes/${id}`);

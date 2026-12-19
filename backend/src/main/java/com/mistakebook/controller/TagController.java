@@ -2,6 +2,7 @@ package com.mistakebook.controller;
 
 import com.mistakebook.repository.TagRepository;
 import com.mistakebook.util.Result;
+import com.mistakebook.util.UserContext;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
@@ -25,7 +26,9 @@ public class TagController {
 
     @Operation(summary = "获取用户标签列表")
     @GetMapping
-    public Result<List<Map<String, Object>>> getTags(@RequestParam Long userId) {
+    public Result<List<Map<String, Object>>> getTags() {
+        // 始终使用登录用户本人的 ID，忽略客户端传入的 userId
+        Long userId = UserContext.getCurrentUserId();
         List<Map<String, Object>> tags = tagRepository.findByUserIdOrderByCreateTimeDesc(userId)
                 .stream().map(tag -> {
                     Map<String, Object> m = new LinkedHashMap<>();

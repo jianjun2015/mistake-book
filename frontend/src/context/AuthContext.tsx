@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { UserInfo } from '../types';
-import { getCurrentUser } from '../api/auth';
+import { getCurrentUser, logout as logoutApi } from '../api/auth';
 
 interface AuthContextType {
   user: UserInfo | null;
@@ -9,7 +9,7 @@ interface AuthContextType {
   loading: boolean;
   setToken: (token: string) => void;
   setUser: (user: UserInfo) => void;
-  logout: () => void;
+  logout: (notifyServer?: boolean) => void;
   refreshUser: () => Promise<void>;
 }
 
@@ -31,7 +31,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(newUser);
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback((notifyServer: boolean = true) => {
+    // 通知服务端删除 Redis 中的 Token（失败不阻塞本地退出）
+    if (notifyServer) {
+      logoutApi().catch(() => undefined);
+    }
     localStorage.removeItem(TOKEN_KEY);
     setTokenState(null);
     setUser(null);
@@ -46,7 +50,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const res = await getCurrentUser();
       setUser(res.data);
     } catch {
-      logout();
+      logout(false);
     } finally {
       setLoading(false);
     }

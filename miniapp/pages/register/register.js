@@ -86,14 +86,9 @@ Page({
     this.setData({ loading: true });
 
     try {
-      // 密码 Base64 编码
-      const encodedPassword = wx.arrayBufferToBase64(
-        new TextEncoder().encode(password).buffer
-      );
-
       await post('/api/auth/register', {
         username,
-        password: encodedPassword,
+        password,
         grade: gradeOptions[gradeIndex].value,
         gender: genderOptions[genderIndex].value
       });

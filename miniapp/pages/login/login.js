@@ -39,14 +39,10 @@ Page({
     this.setData({ loading: true });
 
     try {
-      // 密码 Base64 编码
-      const encodedPassword = wx.arrayBufferToBase64(
-        new TextEncoder().encode(password).buffer
-      );
-
+      // 密码明文经 HTTPS 传输，服务端 BCrypt 校验
       const res = await post('/api/auth/login', {
         username,
-        password: encodedPassword
+        password
       });
 
       app.setToken(res.data.token);

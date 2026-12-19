@@ -24,3 +24,12 @@ frontend/.vercel/
 # Env
 *.env
 *.local
+
+# 本地开发配置（含密钥，禁止入库）
+backend/config/application-local.yml
+
+# 微信开发者工具私有配置（本机专用）
+miniapp/project.private.config.json
+
+# Orca / IntelliJ 本地状态
+.openidea/

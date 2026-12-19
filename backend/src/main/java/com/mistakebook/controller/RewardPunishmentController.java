@@ -1,6 +1,7 @@
 package com.mistakebook.controller;
 
 import com.mistakebook.entity.RewardPunishment;
+import com.mistakebook.exception.BusinessException;
 import com.mistakebook.repository.RewardPunishmentRepository;
 import com.mistakebook.util.Result;
 import com.mistakebook.util.UserContext;
@@ -67,10 +68,11 @@ public class RewardPunishmentController {
     public Result<RewardPunishment> updateRecord(
             @PathVariable Long id,
             @RequestBody RewardPunishment record) {
-        log.info("更新奖惩记录: id={}", id);
+        Long userId = UserContext.getCurrentUserId();
+        log.info("更新奖惩记录: userId={}, id={}", userId, id);
         try {
-            RewardPunishment existing = rewardPunishmentRepository.findById(id)
-                    .orElseThrow(() -> new RuntimeException("记录不存在: " + id));
+            RewardPunishment existing = rewardPunishmentRepository.findByIdAndUserId(id, userId)
+                    .orElseThrow(() -> BusinessException.notFound("记录不存在"));
             existing.setGrade(record.getGrade());
             existing.setCategory(record.getCategory());
             existing.setSubCategory(record.getSubCategory());
@@ -90,10 +92,11 @@ public class RewardPunishmentController {
     @Operation(summary = "切换奖惩完成状态")
     @PutMapping("/records/{id}/completed")
     public Result<RewardPunishment> toggleCompleted(@PathVariable Long id) {
-        log.info("切换完成状态: id={}", id);
+        Long userId = UserContext.getCurrentUserId();
+        log.info("切换完成状态: userId={}, id={}", userId, id);
         try {
-            RewardPunishment existing = rewardPunishmentRepository.findById(id)
-                    .orElseThrow(() -> new RuntimeException("记录不存在: " + id));
+            RewardPunishment existing = rewardPunishmentRepository.findByIdAndUserId(id, userId)
+                    .orElseThrow(() -> BusinessException.notFound("记录不存在"));
             existing.setCompleted(!Boolean.TRUE.equals(existing.getCompleted()));
             RewardPunishment data = rewardPunishmentRepository.save(existing);
             log.info("切换完成状态成功: id={}, completed={}", id, data.getCompleted());
@@ -107,9 +110,12 @@ public class RewardPunishmentController {
     @Operation(summary = "删除奖惩记录")
     @DeleteMapping("/records/{id}")
     public Result<Void> deleteRecord(@PathVariable Long id) {
-        log.info("删除奖惩记录: id={}", id);
+        Long userId = UserContext.getCurrentUserId();
+        log.info("删除奖惩记录: userId={}, id={}", userId, id);
         try {
-            rewardPunishmentRepository.deleteById(id);
+            RewardPunishment existing = rewardPunishmentRepository.findByIdAndUserId(id, userId)
+                    .orElseThrow(() -> BusinessException.notFound("记录不存在"));
+            rewardPunishmentRepository.delete(existing);
             log.info("删除奖惩记录成功: id={}", id);
             return Result.success("记录删除成功", null);
         } catch (Exception e) {

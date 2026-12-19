@@ -3,6 +3,7 @@ package com.mistakebook.service.impl;
 import com.mistakebook.entity.PerformanceCategory;
 import com.mistakebook.entity.PerformanceRecord;
 import com.mistakebook.entity.PerformanceSummary;
+import com.mistakebook.exception.BusinessException;
 import com.mistakebook.repository.PerformanceCategoryRepository;
 import com.mistakebook.repository.PerformanceRecordRepository;
 import com.mistakebook.repository.PerformanceSummaryRepository;
@@ -61,10 +62,10 @@ public class PerformanceServiceImpl implements PerformanceService {
 
     @Override
     @Transactional
-    public PerformanceCategory updateCategory(Long id, PerformanceCategory category) {
-        log.info("更新表现分类: id={}", id);
-        PerformanceCategory existing = categoryRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("分类不存在: " + id));
+    public PerformanceCategory updateCategory(Long userId, Long id, PerformanceCategory category) {
+        log.info("更新表现分类: userId={}, id={}", userId, id);
+        PerformanceCategory existing = categoryRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> BusinessException.notFound("分类不存在"));
         if (category.getName() != null) {
             existing.setName(category.getName());
         }
@@ -82,9 +83,11 @@ public class PerformanceServiceImpl implements PerformanceService {
 
     @Override
     @Transactional
-    public void deleteCategory(Long id) {
-        log.info("删除表现分类: id={}", id);
-        categoryRepository.deleteById(id);
+    public void deleteCategory(Long userId, Long id) {
+        log.info("删除表现分类: userId={}, id={}", userId, id);
+        PerformanceCategory existing = categoryRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> BusinessException.notFound("分类不存在"));
+        categoryRepository.delete(existing);
     }
 
     @Override
@@ -101,14 +104,14 @@ public class PerformanceServiceImpl implements PerformanceService {
             records = recordRepository.findByUserIdAndRecordDateBetween(userId, LocalDate.of(2000, 1, 1), LocalDate.of(2099, 12, 31));
         }
         // 填充分类名称
-        populateCategoryNames(records);
+        populateCategoryNames(userId, records);
         return records;
     }
 
     /**
      * 为记录列表填充分类名称
      */
-    private void populateCategoryNames(List<PerformanceRecord> records) {
+    private void populateCategoryNames(Long userId, List<PerformanceRecord> records) {
         if (records == null || records.isEmpty()) {
             return;
         }
@@ -121,9 +124,10 @@ public class PerformanceServiceImpl implements PerformanceService {
         if (categoryIds.isEmpty()) {
             return;
         }
-        // 批量查询分类
-        Map<Long, String> categoryNameMap = categoryRepository.findAllById(categoryIds)
+        // 仅在本人的分类中查询，避免按 id 批量查询带出其他用户的分类名
+        Map<Long, String> categoryNameMap = categoryRepository.findByUserIdOrderBySortOrder(userId)
                 .stream()
+                .filter(c -> categoryIds.contains(c.getId()))
                 .collect(java.util.stream.Collectors.toMap(PerformanceCategory::getId, PerformanceCategory::getName));
         // 填充分类名称
         for (PerformanceRecord record : records) {
@@ -143,10 +147,10 @@ public class PerformanceServiceImpl implements PerformanceService {
 
     @Override
     @Transactional
-    public PerformanceRecord updateRecord(Long id, PerformanceRecord record) {
-        log.info("更新表现记录: id={}", id);
-        PerformanceRecord existing = recordRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("记录不存在: " + id));
+    public PerformanceRecord updateRecord(Long userId, Long id, PerformanceRecord record) {
+        log.info("更新表现记录: userId={}, id={}", userId, id);
+        PerformanceRecord existing = recordRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> BusinessException.notFound("记录不存在"));
         if (record.getCategoryId() != null) {
             existing.setCategoryId(record.getCategoryId());
         }
@@ -170,9 +174,11 @@ public class PerformanceServiceImpl implements PerformanceService {
 
     @Override
     @Transactional
-    public void deleteRecord(Long id) {
-        log.info("删除表现记录: id={}", id);
-        recordRepository.deleteById(id);
+    public void deleteRecord(Long userId, Long id) {
+        log.info("删除表现记录: userId={}, id={}", userId, id);
+        PerformanceRecord existing = recordRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> BusinessException.notFound("记录不存在"));
+        recordRepository.delete(existing);
     }
 
     @Override
@@ -246,10 +252,10 @@ public class PerformanceServiceImpl implements PerformanceService {
 
     @Override
     @Transactional
-    public PerformanceSummary updateSummary(Long id, String studentSummary, String improvementPlan, String parentComment) {
-        log.info("更新表现总结: id={}", id);
-        PerformanceSummary existing = summaryRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("总结不存在: " + id));
+    public PerformanceSummary updateSummary(Long userId, Long id, String studentSummary, String improvementPlan, String parentComment) {
+        log.info("更新表现总结: userId={}, id={}", userId, id);
+        PerformanceSummary existing = summaryRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> BusinessException.notFound("总结不存在"));
         if (studentSummary != null) {
             existing.setStudentSummary(studentSummary);
         }

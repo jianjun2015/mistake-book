@@ -63,9 +63,10 @@ public class PerformanceController {
     public Result<PerformanceCategory> updateCategory(
             @PathVariable Long id,
             @RequestBody PerformanceCategory category) {
-        log.info("更新表现分类: id={}", id);
+        Long userId = UserContext.getCurrentUserId();
+        log.info("更新表现分类: userId={}, id={}", userId, id);
         try {
-            PerformanceCategory data = performanceService.updateCategory(id, category);
+            PerformanceCategory data = performanceService.updateCategory(userId, id, category);
             log.info("更新表现分类成功: id={}", id);
             return Result.success("分类更新成功", data);
         } catch (Exception e) {
@@ -77,9 +78,10 @@ public class PerformanceController {
     @Operation(summary = "删除表现分类")
     @DeleteMapping("/categories/{id}")
     public Result<Void> deleteCategory(@PathVariable Long id) {
-        log.info("删除表现分类: id={}", id);
+        Long userId = UserContext.getCurrentUserId();
+        log.info("删除表现分类: userId={}, id={}", userId, id);
         try {
-            performanceService.deleteCategory(id);
+            performanceService.deleteCategory(userId, id);
             log.info("删除表现分类成功: id={}", id);
             return Result.success("分类删除成功", null);
         } catch (Exception e) {
@@ -122,9 +124,10 @@ public class PerformanceController {
     public Result<PerformanceRecord> updateRecord(
             @PathVariable Long id,
             @RequestBody PerformanceRecord record) {
-        log.info("更新表现记录: id={}", id);
+        Long userId = UserContext.getCurrentUserId();
+        log.info("更新表现记录: userId={}, id={}", userId, id);
         try {
-            PerformanceRecord data = performanceService.updateRecord(id, record);
+            PerformanceRecord data = performanceService.updateRecord(userId, id, record);
             log.info("更新表现记录成功: id={}", id);
             return Result.success("记录更新成功", data);
         } catch (Exception e) {
@@ -136,9 +139,10 @@ public class PerformanceController {
     @Operation(summary = "删除表现记录")
     @DeleteMapping("/records/{id}")
     public Result<Void> deleteRecord(@PathVariable Long id) {
-        log.info("删除表现记录: id={}", id);
+        Long userId = UserContext.getCurrentUserId();
+        log.info("删除表现记录: userId={}, id={}", userId, id);
         try {
-            performanceService.deleteRecord(id);
+            performanceService.deleteRecord(userId, id);
             log.info("删除表现记录成功: id={}", id);
             return Result.success("记录删除成功", null);
         } catch (Exception e) {
@@ -181,9 +185,10 @@ public class PerformanceController {
     public Result<PerformanceSummary> updateSummary(
             @PathVariable Long id,
             @RequestBody SummaryUpdateRequest request) {
-        log.info("更新表现总结: id={}", id);
+        Long userId = UserContext.getCurrentUserId();
+        log.info("更新表现总结: userId={}, id={}", userId, id);
         try {
-            PerformanceSummary data = performanceService.updateSummary(id,
+            PerformanceSummary data = performanceService.updateSummary(userId, id,
                     request.getStudentSummary(),
                     request.getImprovementPlan(),
                     request.getParentComment());

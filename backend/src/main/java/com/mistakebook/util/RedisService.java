@@ -37,6 +37,20 @@ public class RedisService {
     }
 
     /**
+     * 自增计数，key 不存在时从 1 开始
+     */
+    public Long increment(String key) {
+        return redisTemplate.opsForValue().increment(key);
+    }
+
+    /**
+     * 设置过期时间
+     */
+    public Boolean expire(String key, long timeout, TimeUnit unit) {
+        return redisTemplate.expire(key, timeout, unit);
+    }
+
+    /**
      * 判断 key 是否存在
      */
     public Boolean hasKey(String key) {

@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * 奖惩记录数据访问层
@@ -20,4 +21,6 @@ public interface RewardPunishmentRepository extends JpaRepository<RewardPunishme
      * 按用户和分类查询记录
      */
     List<RewardPunishment> findByUserIdAndCategory(Long userId, String category);
+
+    Optional<RewardPunishment> findByIdAndUserId(Long id, Long userId);
 }

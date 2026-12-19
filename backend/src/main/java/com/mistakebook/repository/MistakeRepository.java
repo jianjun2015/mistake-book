@@ -9,9 +9,18 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface MistakeRepository extends JpaRepository<Mistake, Long> {
+
+    Optional<Mistake> findByIdAndUserId(Long id, Long userId);
+
+    boolean existsByIdAndUserId(Long id, Long userId);
+
+    long countByUserId(Long userId);
+
+    long countByUserIdAndStatus(Long userId, Integer status);
 
     Page<Mistake> findByUserIdOrderByCreateTimeDesc(Long userId, Pageable pageable);
 

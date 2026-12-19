@@ -3,8 +3,8 @@ App({
   globalData: {
     userInfo: null,
     token: null,
-    baseUrl: 'https://ty66666.cloud' // 生产环境
-    // baseUrl: 'http://localhost:9999' // 开发环境
+    // baseUrl: 'https://ty66666.cloud' // 生产环境
+    baseUrl: 'http://122.51.45.199:3000' // 开发环境
   },
 
   onLaunch() {
@@ -46,6 +46,15 @@ App({
 
   // 退出登录
   logout() {
+    // 通知服务端失效 Token（失败不阻塞本地退出）
+    const token = this.getToken();
+    if (token) {
+      wx.request({
+        url: `${this.globalData.baseUrl}/api/auth/logout`,
+        method: 'POST',
+        header: { 'Authorization': `Bearer ${token}` }
+      });
+    }
     this.globalData.token = null;
     this.globalData.userInfo = null;
     wx.removeStorageSync('token');
