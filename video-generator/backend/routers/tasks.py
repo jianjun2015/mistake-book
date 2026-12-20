@@ -10,6 +10,7 @@ from ..database import get_db
 from ..models import Task, ApiConfig
 from ..adapters.providers import get_adapter
 from ..services.video_service import download_video, is_remote_url, local_video_path
+from ..security import resolve_api_key, resolve_base_url
 
 router = APIRouter()
 
@@ -17,6 +18,8 @@ router = APIRouter()
 @router.get("/tasks")
 async def list_tasks(page: int = 1, size: int = 20, db: Session = Depends(get_db)):
     """List tasks with pagination."""
+    page = max(page, 1)
+    size = min(max(size, 1), 100)
     total = db.query(Task).count()
     tasks = db.query(Task).order_by(Task.created_at.desc()).offset((page-1)*size).limit(size).all()
     return {
@@ -37,8 +40,12 @@ async def get_task(task_id: str, db: Session = Depends(get_db)):
         provider_task_id = (task.params or {}).get("provider_task_id", "")
         if provider_task_id:
             config = db.query(ApiConfig).filter(ApiConfig.provider == task.provider).first()
-            if config and config.api_key:
-                adapter = get_adapter(task.provider, config.api_key, config.base_url)
+            api_key = resolve_api_key(task.provider, config)
+            if api_key:
+                adapter = get_adapter(
+                    task.provider, api_key,
+                    resolve_base_url(task.provider, config.base_url if config else ""),
+                )
                 result = adapter.query(provider_task_id)
                 if result.status == "completed":
                     task.status = "completed"
@@ -95,8 +102,11 @@ async def get_video(task_id: str, db: Session = Depends(get_db)):
         return RedirectResponse(source)
     if is_remote_url(task.video_url):
         return RedirectResponse(task.video_url)
+    if task.video_url.startswith("/api/videos/"):
+        # 本地文件不存在（未转存/已清理）—— 不暴露任意本地路径
+        raise HTTPException(404, "video not found")
     if task.video_url.startswith("/"):
-        return FileResponse(task.video_url, media_type="video/mp4")
+        raise HTTPException(404, "video not found")
     raise HTTPException(404, "video not found")
 
 

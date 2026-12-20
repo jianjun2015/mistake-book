@@ -11,6 +11,9 @@ from ..schemas import ConfigSaveRequest
 import time
 
 from ..adapters.providers import get_adapter, ADAPTERS, ARK_CONSOLE_URL
+from ..security import (
+    resolve_api_key, resolve_base_url, validate_base_url, encrypt_secret,
+)
 from ..services import llm_client
 from ..models import AppSetting
 import asyncio
@@ -43,11 +46,13 @@ async def list_configs(db: Session = Depends(get_db)):
     result = []
     for c in configs:
         # Mock provider always shows as configured
-        masked = "内置测试模式" if c.provider == "mock" else _mask_key(c.api_key)
+        resolved = resolve_api_key(c.provider, c)
+        masked = "内置测试模式" if c.provider == "mock" else _mask_key(resolved)
         result.append({
             "id": c.id, "provider": c.provider, "display_name": c.display_name,
             "api_key_masked": masked,
-            "base_url": c.base_url, "default_model": c.default_model,
+            "base_url": resolve_base_url(c.provider, c.base_url) or c.base_url,
+            "default_model": c.default_model,
             "params_template": c.params_template or {},
             "is_active": c.is_active,
         })
@@ -60,15 +65,22 @@ async def save_config(req: ConfigSaveRequest, db: Session = Depends(get_db)):
     if not req.provider:
         raise HTTPException(400, "provider 不能为空")
     
+    if req.provider not in ADAPTERS:
+        raise HTTPException(400, f"未知厂商: {req.provider}（可选: {', '.join(sorted(ADAPTERS))}）")
+    if req.base_url:
+        ok, msg = validate_base_url(req.provider, req.base_url)
+        if not ok:
+            raise HTTPException(400, msg)
+
     config = db.query(ApiConfig).filter(ApiConfig.provider == req.provider).first()
     if not config:
         config = ApiConfig(provider=req.provider, display_name=req.provider)
         db.add(config)
 
     if req.api_key:  # Only update key if provided (don't overwrite with empty)
-        config.api_key = req.api_key
+        config.api_key = encrypt_secret(req.api_key.strip())
     if req.base_url:
-        config.base_url = req.base_url
+        config.base_url = req.base_url.strip().rstrip("/")
     if req.default_model:
         config.default_model = req.default_model
     if req.params_template:
@@ -79,20 +91,23 @@ async def save_config(req: ConfigSaveRequest, db: Session = Depends(get_db)):
     db.refresh(config)
     
     return {
-        "saved": True, 
+        "saved": True,
         "provider": config.provider,
-        "api_key_masked": _mask_key(config.api_key),
+        "api_key_masked": _mask_key(resolve_api_key(config.provider, config)),
     }
 
 
 @router.post("/config/{provider}/test")
 async def test_connection(provider: str, db: Session = Depends(get_db)):
     """Test API connection."""
+    if provider not in ADAPTERS:
+        raise HTTPException(404, f"未知厂商: {provider}")
     config = db.query(ApiConfig).filter(ApiConfig.provider == provider).first()
-    if not config or not config.api_key:
+    api_key = resolve_api_key(provider, config)
+    if not api_key:
         raise HTTPException(400, f"API Key 未配置: {provider}")
 
-    adapter = get_adapter(provider, config.api_key, config.base_url)
+    adapter = get_adapter(provider, api_key, resolve_base_url(provider, config.base_url if config else ""))
     success, message = adapter.test_connection()
     return {"provider": provider, "success": success, "message": message}
 
@@ -103,8 +118,8 @@ async def list_models(provider: str, probe: bool = False, db: Session = Depends(
     if provider not in ADAPTERS:
         raise HTTPException(404, f"未知厂商: {provider}")
     config = db.query(ApiConfig).filter(ApiConfig.provider == provider).first()
-    api_key = (config.api_key if config else "") or ""
-    base_url = (config.base_url if config else "") or ""
+    api_key = resolve_api_key(provider, config)
+    base_url = resolve_base_url(provider, (config.base_url if config else "") or "")
     adapter = get_adapter(provider, api_key, base_url)
 
     models = []
@@ -131,8 +146,8 @@ async def get_params(provider: str, db: Session = Depends(get_db)):
     if provider not in ADAPTERS:
         raise HTTPException(404, f"未知厂商: {provider}")
     config = db.query(ApiConfig).filter(ApiConfig.provider == provider).first()
-    api_key = (config.api_key if config else "") or ""
-    base_url = (config.base_url if config else "") or ""
+    api_key = resolve_api_key(provider, config)
+    base_url = resolve_base_url(provider, (config.base_url if config else "") or "")
     adapter = get_adapter(provider, api_key, base_url)
     params = adapter.get_supported_params()
     params.setdefault("model", {"type": "select",
@@ -166,8 +181,8 @@ async def diagnose(probe: bool = True, db: Session = Depends(get_db)):
     ready_any = False
     for name, cls in ADAPTERS.items():
         config = db.query(ApiConfig).filter(ApiConfig.provider == name).first()
-        api_key = (config.api_key if config else "") or ""
-        base_url = (config.base_url if config else "") or ""
+        api_key = resolve_api_key(name, config)
+        base_url = resolve_base_url(name, (config.base_url if config else "") or "")
         adapter = get_adapter(name, api_key, base_url)
 
         preflight = adapter.preflight() if hasattr(adapter, "preflight") else ""

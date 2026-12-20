@@ -7,7 +7,8 @@ Type=simple
 User=ubuntu
 WorkingDirectory=/home/ubuntu/workplace/mistake-book/video-generator
 EnvironmentFile=/home/ubuntu/.hermes/.env
-ExecStart=/usr/bin/python3.12 -m uvicorn backend.main:app --host 0.0.0.0 --port 8430
+# 仅监听本机回环地址，由 Nginx 反代 /video-api/；避免 8430 直接暴露公网
+ExecStart=/usr/bin/python3.12 -m uvicorn backend.main:app --host 127.0.0.1 --port 8430
 Restart=always
 RestartSec=3
 StandardOutput=append:/var/log/video-generator.log

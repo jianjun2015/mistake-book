@@ -33,3 +33,6 @@ miniapp/project.private.config.json
 
 # Orca / IntelliJ 本地状态
 .openidea/
+
+# Python 虚拟环境（本地测试用，不入库）
+.venv/

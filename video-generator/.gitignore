@@ -6,3 +6,5 @@ data/videos/
 data/video.db
 .env
 *.log
+
+data/.secret_key

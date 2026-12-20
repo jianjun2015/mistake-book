@@ -54,12 +54,24 @@
 ```bash
 cd video-generator
 python3 -m venv .venv && .venv/bin/pip install -r backend/requirements-dev.txt
-.venv/bin/uvicorn backend.main:app --host 0.0.0.0 --port 8430   # 后端
-.venv/bin/python -m pytest backend/tests -q                      # 测试（18 项）
+VIDEO_API_TOKEN=dev-token .venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8430   # 后端
+.venv/bin/python -m pytest backend/tests -q                      # 测试（75 项）
 cd frontend && npm install && npm run dev                        # 前端 :5180
 ```
 
-环境变量：`VIDEO_GENERATOR_DATA_DIR` 重定位数据目录；`XIAOMI_API_KEY` 启用 AI 润色/分镜。
+### 环境变量（安全相关必配）
+
+| 变量 | 必填 | 说明 |
+|------|------|------|
+| `VIDEO_API_TOKEN` | **是** | 访问令牌。所有 `/api/**`（除 `/api/health`）都要求 `Authorization: Bearer <token>` 或 `X-API-Token`；**未配置时服务拒绝所有受保护请求（503）**。前端在「API 配置 → 访问令牌」填写后存本浏览器 localStorage，请求自动带上；视频标签用 `?token=` |
+| `VIDEO_CORS_ORIGINS` | 否 | 允许跨域的来源白名单（逗号分隔），默认 `https://ty66666.cloud,https://www.ty66666.cloud,http://localhost:5180` |
+| `VIDEO_ENCRYPTION_KEY` | 否 | API Key 加密密钥（Fernet，base64 32 字节）。不配则自动生成 `data/.secret_key`（已 gitignore）；**更换后已存的 Key 无法解密，需重新填写** |
+| `VIDEO_ALLOWED_BASE_HOSTS` | 否 | 允许自定义 `base_url` 的额外域名（逗号分隔），默认只允许官方域名 |
+| `RUNWAY_API_KEY` / `KLING_API_KEY` / `SEEDANCE_API_KEY` | 否 | 用环境变量直接提供厂商 Key（优先于数据库中的配置） |
+| `VIDEO_GENERATOR_DATA_DIR` | 否 | 数据目录（SQLite + 视频文件），默认 `video-generator/data` |
+| `XIAOMI_API_KEY` / `ARK_API_KEY` | 否 | AI 润色/分镜（语言模型），未配置时降级本地规则 |
+
+> 安全说明：API Key 在 SQLite 中加密存储（`enc:v1:` 前缀），接口只回显脱敏值；`POST /api/config` 会校验厂商白名单与 `base_url` 域名白名单，防止 Key/流量被转发到第三方。
 
 ## 七、常见问题
 

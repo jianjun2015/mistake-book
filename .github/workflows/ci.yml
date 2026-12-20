@@ -49,3 +49,19 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check docs/DEPLOYMENT.html is in sync with docs/DEPLOYMENT.md
         run: python3 scripts/build_deploy_doc.py --check
+
+  video-generator:
+    name: Video generator tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install backend dependencies
+        working-directory: video-generator
+        run: pip install -r backend/requirements-dev.txt
+      - name: Run tests
+        working-directory: video-generator
+        run: python -m pytest backend/tests -q

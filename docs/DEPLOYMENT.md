@@ -564,7 +564,7 @@ sudo certbot renew --dry-run
 | `agent-service/` | Python FastAPI | 8000 | `deploy-code-assistant.sh` 启动 + Nginx |
 | `knowledge-base/` | Python FastAPI + ChromaDB | 8001 | systemd `knowledge-base/knowledge-base.service`，Nginx `/kb-api/` |
 | `customer-service/` | Python FastAPI + 前端 | — | 见 `docs/ai-customer-service-*.md` |
-| `video-generator/` | Python FastAPI + 前端 | 8430 | systemd `video-generator/deploy/video-generator.service` |
+| `video-generator/` | Python FastAPI + 前端 | 8430（仅本机 127.0.0.1） | systemd `video-generator/deploy/video-generator.service`；**必须配置 `VIDEO_API_TOKEN`**（未配置时接口 503 拒绝）；Nginx 需反代 `/video-api/`（→ 8430）与 `/video/`（前端 dist）；详见 `video-generator/docs/USER-GUIDE.md` |
 | `code-assistant/` | Vite 前端 | — | `deploy-code-assistant.sh` 构建后复制到 `/var/www/code-assistant/` |
 
 > 注意：这些服务的 `.env`/密钥同样不入库；`deploy-code-assistant.sh` 中使用路径 `/home/ubuntu/workplace/mistake-book/...`，与主服务部署路径保持一致。

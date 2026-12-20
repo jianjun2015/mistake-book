@@ -73,11 +73,14 @@
 
 ## 四、安全边界
 
-1. **API Key**：仅存服务端 SQLite，接口一律脱敏回显（`sk-a****1234` / “内置测试模式”），空值提交不覆盖旧 Key。
-2. **厂商 URL 不外泄不失效**：任务完成即下载至 `data/videos/`，`video_url` 改为稳定端点 `/video-api/videos/{id}`；删除任务同步删除本地文件。
-3. **外部调用边界**：仅适配器与 AI 服务出网；`/videos/{id}` 只重定向到该任务记录过的厂商 URL。
-4. **部署边界**：Nginx TLS 终结；`/video-api/` 反代后端；前端静态构建不带任何密钥。
-5. **前端本地数据**：收藏/素材库存 localStorage（浏览器侧），不含敏感信息。
+1. **访问令牌（2026-12 加固）**：除 `GET /api/health` 外，所有 `/api/**` 都要求 `Authorization: Bearer <VIDEO_API_TOKEN>`（或 `X-API-Token`）；`/api/videos/**` 额外允许 `?token=`（`<video src>` 无法带头部）。`VIDEO_API_TOKEN` 未配置时**拒绝所有受保护请求（503，fail closed）**，避免误部署成裸奔服务。前端在「API 配置 → 访问令牌」填写并自动附带。
+2. **API Key**：在 SQLite 中**加密存储**（Fernet，`enc:v1:` 前缀；密钥 `VIDEO_ENCRYPTION_KEY` 或自动生成的 `data/.secret_key`，均不入库）；接口一律脱敏回显（`sk-a****1234` / “内置测试模式”），空值提交不覆盖旧 Key。也支持环境变量 `RUNWAY_API_KEY` / `KLING_API_KEY` / `SEEDANCE_API_KEY`（优先于数据库）。
+3. **base_url 白名单**：`POST /api/config` 只接受官方域名（Runway/Kling/Seedance 各自域名，可用 `VIDEO_ALLOWED_BASE_HOSTS` 追加）；构造适配器前再次校验，非白名单地址回落为厂商默认地址，防止 Key/流量被转发到第三方。
+4. **CORS**：仅允许 `VIDEO_CORS_ORIGINS` 显式白名单（默认线上域名 + 本地 5180），不再使用 `*`，`allow_credentials=False`。
+5. **厂商 URL 不外泄不失效**：任务完成即下载至 `data/videos/`，`video_url` 改为稳定端点 `/video-api/videos/{id}`；删除任务同步删除本地文件；`/videos/{id}` 不再接受任意本地路径。
+6. **外部调用边界**：仅适配器与 AI 服务出网；`/videos/{id}` 只重定向到该任务记录过的厂商 URL。
+7. **部署边界**：systemd 只监听 `127.0.0.1:8430`，由 Nginx TLS 终结并反代 `/video-api/`；前端静态构建不带任何密钥。
+8. **前端本地数据**：访问令牌、收藏/素材库存 localStorage（浏览器侧），不含服务端 Key。
 
 ## 五、数据流（一次生成）
 

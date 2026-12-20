@@ -7,7 +7,7 @@ import {
   CheckCircleOutlined, CloseCircleOutlined, SaveOutlined, ApiOutlined,
   SyncOutlined, RobotOutlined, VideoCameraOutlined,
 } from '@ant-design/icons'
-import api from '../services/api'
+import api, { getApiToken, setApiToken } from '../services/api'
 
 const { Text, Title } = Typography
 
@@ -67,6 +67,7 @@ export default function ApiConfig() {
   const [testing, setTesting] = useState<Record<string, boolean>>({})
   const [results, setResults] = useState<Record<string, { ok: boolean; msg: string }>>({})
   const [saving, setSaving] = useState(false)
+  const [apiToken, setApiTokenState] = useState(getApiToken())
 
   // AI 语言模型
   const [textModels, setTextModels] = useState<ModelItem[]>([])
@@ -183,6 +184,27 @@ export default function ApiConfig() {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
+      {/* ---------------- 访问令牌 ---------------- */}
+      <Card
+        title={<><CheckCircleOutlined /> 访问令牌（VIDEO_API_TOKEN）</>}
+        style={{ borderRadius: 12 }}
+        extra={<Button icon={<SaveOutlined />} onClick={() => { setApiToken(apiToken.trim()); message.success('访问令牌已保存到本浏览器') }}>保存令牌</Button>}
+      >
+        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          <Text type="secondary">
+            后端开启了访问令牌保护（未授权请求返回 401）。令牌与服务端环境变量 <code>VIDEO_API_TOKEN</code> 一致，仅保存在本浏览器 localStorage。
+          </Text>
+          <Input.Password
+            placeholder="输入访问令牌"
+            value={apiToken}
+            onChange={e => setApiTokenState(e.target.value)}
+          />
+          <Button
+            onClick={() => { setApiTokenState(''); setApiToken(''); message.success('已清除访问令牌') }}
+          >清除令牌</Button>
+        </Space>
+      </Card>
+
       {/* ---------------- 环境自检 ---------------- */}
       <Card
         title={<><CheckCircleOutlined /> 环境自检（能否真实生成视频）</>}

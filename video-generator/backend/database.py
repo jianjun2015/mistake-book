@@ -77,6 +77,14 @@ def init_db():
     finally:
         db.close()
 
+    # 加密历史明文 API Key（幂等）
+    from .security import migrate_encrypt_keys
+    db = SessionLocal()
+    try:
+        migrate_encrypt_keys(db)
+    finally:
+        db.close()
+
 
 def load_runtime_settings():
     """把持久化的设置载入进程环境，供 llm_client 读取。"""

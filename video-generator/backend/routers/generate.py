@@ -8,6 +8,7 @@ from ..models import Task, ApiConfig
 from ..schemas import GenerateRequest, TaskResponse
 from ..adapters.providers import ADAPTERS, get_adapter
 from ..services.video_service import download_video, is_remote_url
+from ..security import resolve_api_key, resolve_base_url
 
 router = APIRouter()
 
@@ -21,9 +22,13 @@ async def generate_video(req: GenerateRequest, db: Session = Depends(get_db)):
     # Get API config (mock mode bypasses key check)
     is_mock = req.provider == "mock"
     config = None
+    api_key = ""
+    base_url = ""
     if not is_mock:
         config = db.query(ApiConfig).filter(ApiConfig.provider == req.provider).first()
-        if not config or not config.api_key:
+        api_key = resolve_api_key(req.provider, config)
+        base_url = resolve_base_url(req.provider, config.base_url if config else "")
+        if not api_key:
             return {
                 "id": "", "prompt": req.prompt, "provider": req.provider,
                 "model": req.model, "params": req.params,
@@ -46,8 +51,8 @@ async def generate_video(req: GenerateRequest, db: Session = Depends(get_db)):
     # Submit to provider
     adapter = get_adapter(
         req.provider,
-        "mock" if is_mock else config.api_key,
-        "" if is_mock else config.base_url,
+        "mock" if is_mock else api_key,
+        "" if is_mock else base_url,
     )
     # 提交前自检：Key 格式 / 必填项不对就直接给出可操作的中文提示
     preflight = adapter.preflight() if hasattr(adapter, "preflight") else ""
