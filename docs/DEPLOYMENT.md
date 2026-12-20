@@ -54,7 +54,7 @@
 - **接口文档默认关闭**：`DOCS_ENABLED=false`（默认）时 `/doc.html`、`/v3/api-docs`、`/swagger-ui/**`、`/webjars/**` 均返回 404；测试环境如需打开，设 `DOCS_ENABLED=true`。
 - **CORS 白名单**：默认只允许 `http://localhost:5173,http://localhost:3000`。若前端与后端**不同源**（例如前端放 Vercel、后端在独立域名），必须把前端域名加入 `CORS_ALLOWED_ORIGINS`；同源部署（Nginx 统一反代，推荐）则无需配置。
 - **单用户单会话**：登录 Token 存 Redis，过期时间与 JWT 一致（默认 7 天）；同一账号再次登录会使旧 Token 失效。
-- **状态存储**：MySQL 存业务数据，Redis 存登录 Token、登录失败计数、知识疑难点；MongoDB 目前没有业务使用，可不部署（见 §2 说明）。
+- **状态存储**：MySQL 存业务数据，Redis 存登录 Token、登录失败计数、知识疑难点。
 
 ---
 
@@ -83,7 +83,7 @@ sudo ufw allow 80,443/tcp
 sudo ufw enable
 ```
 
-> 云服务器还需在**安全组**中放行 80/443，且**不要**放行 3306/6379/27017/9999。
+> 云服务器还需在**安全组**中放行 80/443，且**不要**放行 3306/6379/9999。
 
 ### 2.2 构建/运行环境
 
@@ -98,15 +98,7 @@ sudo ufw enable
 
 > 服务器为 Ubuntu（与仓库内既有 systemd 样例 `User=ubuntu`、`/home/ubuntu/workplace/mistake-book` 一致）。
 
-### 2.3 关于 MongoDB
-
-- `backend/pom.xml` 仍引入 `spring-boot-starter-data-mongodb`，启动时会尝试连接 `MONGODB_URI`（默认 `mongodb://127.0.0.1:27017/mistakebook`）。
-- 现有业务代码只有 `StudyLog` 实体/Repository 使用 Mongo，**无业务接口依赖**。
-- 两种做法任选其一：
-  - 不部署 Mongo：启动日志会打印连接失败告警，**不影响启动和业务**，但建议在 `application.yml` 中把 `spring.autoconfigure.exclude` 加入 `MongoAutoConfiguration`（或在环境变量里指向一个不可达地址并接受告警）。
-  - 部署 Mongo：保留默认配置即可，无额外初始化。
-
-### 2.4 数据库初始化
+### 2.3 数据库初始化
 
 仓库**没有** SQL 初始化脚本，表结构由 JPA 自动创建（`JPA_DDL_AUTO` 默认 `update`，即启动时按实体补齐表/字段）。
 
@@ -122,7 +114,7 @@ FLUSH PRIVILEGES;
 > 首次启动后 JPA 会建表：`t_user`、`t_mistake`、`t_mistake_image`（含新字段 `user_id`）等。
 > **生产建议**：首次成功后把 `JPA_DDL_AUTO` 改为 `validate` 或 `none`，避免结构性变更由 Hibernate 自动执行。
 
-### 2.5 Redis
+### 2.4 Redis
 
 ```bash
 # 仅作为数据服务使用，建议开启密码并只监听内网
@@ -134,7 +126,7 @@ sudo apt install -y redis-server      # Ubuntu / Debian
 
 Redis 中会用到：`token:<userId>`、`login:fail:<username>`、`knowledge:doubt:<userId>:...`，以及知识疑难点（365 天过期）。默认使用 DB 0，可通过 `REDIS_DATABASE` 调整。
 
-### 2.6 网络与端口
+### 2.5 网络与端口
 
 | 端口 | 服务 | 暴露范围 |
 |---|---|---|
@@ -142,7 +134,6 @@ Redis 中会用到：`token:<userId>`、`login:fail:<username>`、`knowledge:dou
 | 9999 | Spring Boot | 仅本机（Nginx 反代） |
 | 3306 | MySQL | 仅内网/本机（**不要对公网开放**） |
 | 6379 | Redis | 仅内网/本机（**不要对公网开放**） |
-| 27017 | MongoDB | 仅内网/本机（如部署） |
 
 ---
 
@@ -162,7 +153,6 @@ Redis 中会用到：`token:<userId>`、`login:fail:<username>`、`knowledge:dou
 | `REDIS_HOST` / `REDIS_PORT` | 是 | `127.0.0.1` / `6379` | |
 | `REDIS_PASSWORD` | 视服务端 | 空 | 按 Redis 配置填写 |
 | `REDIS_DATABASE` | 否 | `0` | Redis DB 编号 |
-| `MONGODB_URI` | 否 | `mongodb://127.0.0.1:27017/mistakebook` | 未部署 Mongo 可忽略 |
 | `SERVER_PORT` | 否 | `9999` | |
 | `JWT_SECRET` | **是** | 开发默认值 | 生产必须替换，**≥32 字符随机串** |
 | `JWT_EXPIRATION` | 否 | `604800000` | 7 天，毫秒 |
@@ -200,7 +190,7 @@ mvn clean package -DskipTests
 # 产物：target/mistake-book-1.0.0.jar（约 71 MB，已含内嵌 Tomcat）
 ```
 
-> 仓库目前没有单元测试，`-DskipTests` 仅为加速；若后续补测试可去掉。
+> 已补基础单元测试（`mvn test`，覆盖越权校验、统计、上传白名单等）；生产构建可用 `-DskipTests` 加速，回归时请跑 `mvn test`。
 
 ### 3.4 运行（两种方式，任选其一）
 
@@ -344,6 +334,7 @@ sudo chown -R ubuntu:ubuntu /home/ubuntu/workplace/mistake-book/backend/uploads
 ```bash
 cd /home/ubuntu/workplace/mistake-book/frontend
 npm ci                # 或 npm install
+npm run typecheck     # 可选：TypeScript 类型检查
 npm run build         # 产物在 frontend/dist/
 ```
 
@@ -384,7 +375,7 @@ Nginx 配置见 §5。
 
 ### 4.4 静态资源缓存建议
 
-- `dist/assets/*`（带内容哈希）：`Cache-Control: public, max-age=31536000, immutable`
+- 构建产物已按 `react` / `antd` / `vendor` 拆块（`vite.config.ts` 的 `manualChunks`），`dist/assets/*`（带内容哈希）可长期缓存：`Cache-Control: public, max-age=31536000, immutable`
 - `index.html`：`Cache-Control: no-cache`
 - `knowledge/` 下的 HTML：可按周缓存，或统一 `no-cache` 便于内容更新。
 
@@ -412,6 +403,7 @@ npm run dev                                    # http://localhost:3000，/api �
 - 数据库/Redis 可用本机服务，也可指向远程开发库（`backend/config/application-local.yml` 当前即如此配置）。**完全离线**可在本机用 Docker 起 MySQL/Redis（见 §12 Q8）。
 - 小程序：用微信开发者工具导入 `miniapp/`，在「详情 → 本地设置」勾选「不校验合法域名」即可连本机或 HTTP 开发地址（`miniapp/app.js` 的 `baseUrl` 需指向可访问的后端地址，如 `http://localhost:9999` 或局域网 IP）。
 - 前端依赖安装若报 `ENOTFOUND mirrors.tencentyun.com`，说明使用的是旧的 `package-lock.json`（锁文件已改为 `registry.npmmirror.com`，见 §12 Q9）。
+- 代码质量：后端 `mvn test`（单元测试）；前端 `npm run typecheck`（`tsc --noEmit`）。仓库根目录 `.github/workflows/ci.yml` 在 push/PR 时自动跑这两项 + `npm run build`。
 
 ---
 
@@ -534,7 +526,7 @@ sudo certbot renew --dry-run
 
 **安全**
 - [ ] ✅ `JWT_SECRET` 为 ≥32 字符随机串，未使用默认值/仓库内历史值
-- [ ] ✅ `MYSQL_PASSWORD`、`REDIS_PASSWORD` 为强密码；MySQL/Redis/Mongo 端口**不对公网开放**（安全组/防火墙）
+- [ ] ✅ `MYSQL_PASSWORD`、`REDIS_PASSWORD` 为强密码；MySQL/Redis 端口**不对公网开放**（安全组/防火墙）
 - [ ] ✅ 环境变量文件权限 `600`，不在仓库、不在日志中打印
 - [ ] ✅ `DOCS_ENABLED=false`（接口文档已关闭，访问 `/doc.html` 返回 404）
 - [ ] ✅ 历史泄露过的旧密钥（MySQL root 密码、Redis 密码、JWT secret）已全部轮换
@@ -663,7 +655,6 @@ echo "kb静态   : $(curl -s -o /dev/null -w '%{http_code}' $BASE/knowledge/grad
 | 登录被锁 429「密码错误次数过多」 | 触发登录限流（5 次/10 分钟）；等待 10 分钟或删除 Redis `login:fail:<username>` |
 | `/doc.html` 返回 404 | 预期行为（`DOCS_ENABLED=false`）；临时测试可设 `DOCS_ENABLED=true` 重启 |
 | 修改了 `application-local.yml` 不生效 | 该文件仅在 `local` profile 且位于 `backend/config/` 时读取；生产用环境变量 |
-| 启动时 Mongo 连接告警 | 未部署 Mongo 属正常，不影响启动；可忽略或按 §2.3 排除自动配置 |
 
 ---
 
@@ -730,7 +721,7 @@ cd frontend && npm install && npm run dev     # http://localhost:3000，/api 代
 同时迁移 `MYSQL` 数据与 `UPLOAD_DIR` 目录（图片 URL 是 `/uploads/<文件名>`，数据库里只存相对路径），两者缺一不可。
 
 **Q7：服务器上需要装 MongoDB 吗？**
-当前业务不需要（仅遗留 StudyLog 代码引用），可不部署；启动时会有连接失败告警（实测不影响启动，`/api/mistakes` 仍正常返回 401）。
+不需要。项目已移除 MongoDB 依赖及遗留的 StudyLog 代码，只需 MySQL 与 Redis。
 
 **Q8：完全离线本地部署怎么起 MySQL/Redis？**
 本机已装 Docker 时可直接用容器（数据卷持久化）：

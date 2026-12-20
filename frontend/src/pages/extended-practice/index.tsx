@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Card, Tabs, Tag, Collapse, Alert, Image } from 'antd';
+import { Card, Tabs, Tag, Alert, Image } from 'antd';
 import { ExperimentOutlined, TrophyOutlined, ReadOutlined, SafetyOutlined } from '@ant-design/icons';
 import MainLayout from '../../components/layout/MainLayout';
 

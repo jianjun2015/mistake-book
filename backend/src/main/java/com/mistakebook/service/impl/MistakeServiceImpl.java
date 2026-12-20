@@ -103,13 +103,28 @@ public class MistakeServiceImpl implements MistakeService {
         log.info("更新错题: userId={}, id={}", userId, id);
         Mistake mistake = getOwnedMistake(userId, id);
 
-        mistake.setTitle(request.getTitle());
-        mistake.setContent(request.getContent());
-        mistake.setCorrectAnswer(request.getCorrectAnswer());
-        mistake.setWrongReason(request.getWrongReason());
-        mistake.setSubject(request.getSubject());
-        mistake.setDifficulty(request.getDifficulty());
-        mistake.setTags(request.getTags());
+        // 仅更新请求中提供的字段（null 表示保持原值；空字符串表示清空）
+        if (request.getTitle() != null) {
+            mistake.setTitle(request.getTitle());
+        }
+        if (request.getContent() != null) {
+            mistake.setContent(request.getContent());
+        }
+        if (request.getCorrectAnswer() != null) {
+            mistake.setCorrectAnswer(request.getCorrectAnswer());
+        }
+        if (request.getWrongReason() != null) {
+            mistake.setWrongReason(request.getWrongReason());
+        }
+        if (request.getSubject() != null) {
+            mistake.setSubject(request.getSubject());
+        }
+        if (request.getDifficulty() != null) {
+            mistake.setDifficulty(request.getDifficulty());
+        }
+        if (request.getTags() != null) {
+            mistake.setTags(request.getTags());
+        }
 
         Mistake saved = mistakeRepository.save(mistake);
 

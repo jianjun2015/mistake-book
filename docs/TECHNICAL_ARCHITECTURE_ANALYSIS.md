@@ -1,7 +1,8 @@
 # 错题本系统 (MistakeBook) - 完整技术架构分析报告
 
-> 分析日期: 2026-09-24
+> 分析日期: 2026-09-24（2026-12 修订：移除已过时的 Base64 密码、MongoDB/PowerJob、cpolar 等描述）
 > 项目路径: /home/ubuntu/workplace/mistake-book
+> 最新部署信息以 [docs/DEPLOYMENT.md](DEPLOYMENT.md) 为准
 
 ---
 
@@ -9,7 +10,7 @@
 
 **产品定位**: 面向小学生的综合性智能学习平台，集成错题管理、知识总结、学习方法、拓展实践等功能。
 **技术架构**: 多服务架构 — Spring Boot 后端 + React 前端 + 微信小程序 + Python AI 服务(2个)
-**部署环境**: 腾讯云服务器 (122.51.45.199) + Nginx 反向代理 + Vercel (前端CDN)
+**部署环境**: 腾讯云服务器 + Nginx 反向代理（前端可静态部署，也可选 Vercel；见 docs/DEPLOYMENT.md）
 
 ---
 
@@ -27,7 +28,7 @@ mistake-book/
 │   │   ├── entity/             # 实体类 (9个)
 │   │   ├── exception/          # 全局异常处理
 │   │   ├── interceptor/        # JWT 认证拦截器
-│   │   ├── job/                # PowerJob 定时任务
+│   │   ├── job/                # Spring Scheduled 定时任务
 │   │   ├── repository/         # JPA Repository (8个)
 │   │   ├── service/            # 业务服务 (3个接口 + 3个实现)
 │   │   └── util/               # 工具类 (5个)
@@ -138,7 +139,7 @@ mistake-book/
 ### 3.3 API 调用模块
 
 #### auth.ts — 认证 API
-- `login(data)` — POST `/api/auth/login` (密码前端Base64加密)
+- `login(data)` — POST `/api/auth/login` (密码经 HTTPS 明文传输，后端 BCrypt 校验)
 - `register(data)` — POST `/api/auth/register`
 - `getCurrentUser()` — GET `/api/auth/me`
 
@@ -178,7 +179,7 @@ mistake-book/
 ### 3.5 认证机制
 - 使用 React Context (`AuthContext`) 管理认证状态
 - Token 存储在 localStorage (`mistake_book_token`)
-- 前端密码加密: Base64 编码
+- 密码: 前端不做编码，明文经 HTTPS 传输，后端 BCrypt 校验
 - 路由守卫: `ProtectedRoute` (需登录) / `GuestRoute` (仅游客)
 
 ### 3.6 类型定义 (types/index.ts)
@@ -201,17 +202,13 @@ mistake-book/
 | spring-boot-starter-web | 3.2.5 | Web 框架 |
 | spring-boot-starter-data-jpa | 3.2.5 | ORM 框架 |
 | mysql-connector-j | (managed) | MySQL 驱动 |
-| h2 | (managed) | H2 内存数据库 (开发) |
 | spring-boot-starter-data-redis | (managed) | Redis 缓存 |
-| spring-boot-starter-data-mongodb | (managed) | MongoDB 文档存储 |
 | spring-boot-starter-validation | (managed) | 参数校验 |
 | spring-security-crypto | (managed) | BCrypt 密码加密 |
 | jjwt-api/impl/jackson | 0.12.5 | JWT 令牌 |
-| knife4j-openapi3-jakarta | 4.3.0 | API 文档 (Swagger) |
-| mapstruct | 1.5.5.Final | 对象映射 |
+| knife4j-openapi3-jakarta | 4.3.0 | API 文档 (Swagger，由 DOCS_ENABLED 控制) |
 | lombok | (managed) | 代码简化 |
-| powerjob-worker-spring-boot-starter | 5.1.1 | 分布式任务调度 |
-| spring-boot-starter-test | (managed) | 测试框架 |
+| spring-boot-starter-test | (managed) | 测试框架 (JUnit 5 + Mockito) |
 | **Java 版本** | **23** | |
 
 ### 4.2 Entity 实体类 (9个)
@@ -323,15 +320,6 @@ mistake-book/
 | createTime | LocalDateTime | 创建时间 |
 | updateTime | LocalDateTime | 更新时间 |
 
-#### StudyLog (MongoDB: study_logs 集合)
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| id | String | MongoDB ObjectId |
-| userId | Long | 用户ID |
-| action | String | 操作类型 |
-| content | String | 内容 |
-| createTime | LocalDateTime | 创建时间 |
-
 ### 4.3 Repository 接口 (8个)
 
 | Repository | 实体 | 自定义查询 |
@@ -344,7 +332,6 @@ mistake-book/
 | PerformanceRecordRepository | PerformanceRecord | (JPA标准方法) |
 | PerformanceSummaryRepository | PerformanceSummary | (JPA标准方法) |
 | RewardPunishmentRepository | RewardPunishment | (JPA标准方法) |
-| StudyLogRepository | StudyLog | (MongoDB Repository) |
 
 ### 4.4 Controller 控制器 (11个)
 
@@ -420,24 +407,17 @@ mistake-book/
 | performance_summary | PerformanceSummary | 表现总结表 |
 | reward_punishment | RewardPunishment | 奖惩记录表 |
 
-### 5.2 MongoDB 数据库: `mistakebook`
-
-**连接**: `122.51.45.199:27017`
-
-| 集合 | 实体 | 说明 |
-|------|------|------|
-| study_logs | StudyLog | 学习日志 |
-
-### 5.3 Redis
+### 5.2 Redis
 
 **连接**: `122.51.45.199:6379` (DB 0)
 
 | Key 模式 | 用途 |
 |----------|------|
-| `user:token:{userId}` | JWT Token 存储 (7天过期) |
+| `token:{userId}` | JWT Token 存储 (7天过期，单用户单会话) |
+| `login:fail:{username}` | 登录失败计数（5次/10分钟限流） |
 | `knowledge:doubt:{userId}:{semester}:{subject}` | 知识疑难点 (365天过期) |
 
-### 5.4 ChromaDB (知识库向量数据库)
+### 5.3 ChromaDB (知识库向量数据库)
 
 **存储路径**: `knowledge-base/data/chroma/`
 **集合名**: `knowledge_base`
@@ -458,9 +438,6 @@ mistake-book/
 | Agent 服务 | 8000 | Python FastAPI |
 | MySQL | 3306 | 关系数据库 |
 | Redis | 6379 | 缓存 |
-| MongoDB | 27017 | 文档数据库 |
-| PowerJob Server | 7700 | 任务调度中心 |
-| PowerJob Worker | 27777 | 任务执行器 |
 
 ### 6.2 域名规划
 
@@ -484,20 +461,15 @@ location /kb-api/ {
 
 | 服务 | 管理方式 | 启动脚本 |
 |------|---------|---------|
-| Spring Boot 后端 | 直接运行 / nohup | `mvn spring-boot:run` |
+| Spring Boot 后端 | systemd (`mistake-book.service`) | `java -jar target/mistake-book-1.0.0.jar` |
 | 知识库服务 | systemd (knowledge-base.service) | `start.sh` (uvicorn) |
 | Agent 服务 | nohup 后台 | `start.sh` (python main.py) |
 | 代码助手前端 | Nginx 静态文件 | `deploy-code-assistant.sh` |
 
-### 6.5 Vercel 部署 (前端)
+### 6.5 前端部署
 
-```json
-{
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "http://68ec515f.r8.cpolar.top/api/$1" }
-  ]
-}
-```
+推荐与后端同机由 Nginx 提供静态资源并反代 `/api`、`/uploads`（同源部署），详见 `docs/DEPLOYMENT.md`。
+如使用 Vercel，需把 `frontend/vercel.json` 中会过期的 cpolar 临时隧道地址替换为稳定的公网 HTTPS 后端域名。
 
 ---
 
@@ -644,7 +616,7 @@ agentscope, fastapi, uvicorn, pydantic, python-dotenv, httpx
 ### 10.2 用户系统
 - ✅ 用户注册 (用户名/密码/年级/性别)
 - ✅ 用户登录 (JWT + Redis Token)
-- ✅ 密码加密 (前端Base64 + 后端BCrypt)
+- ✅ 密码存储 (后端 BCrypt，前端明文经 HTTPS 传输)
 - ✅ 退出登录
 - ✅ 路由守卫
 
@@ -753,12 +725,6 @@ agentscope, fastapi, uvicorn, pydantic, python-dotenv, httpx
 ├─────────────┤ └─────────────┘ └──────────────┘
 │   Redis     │
 │  :6379      │
-├─────────────┤
-│  MongoDB    │
-│  :27017     │
-├─────────────┤
-│  PowerJob   │
-│  :7700      │
 └─────────────┘
 ```
 
@@ -767,11 +733,12 @@ agentscope, fastapi, uvicorn, pydantic, python-dotenv, httpx
 ## 十二、安全机制
 
 1. **认证**: JWT Token (7天过期) + Redis 存储
-2. **密码**: 前端 Base64 编码 + 后端 BCrypt 加密
-3. **拦截器**: JwtAuthInterceptor 拦截所有 `/api/**` (白名单排除)
-4. **CORS**: 允许所有来源 (开发模式)
-5. **文件上传**: 10MB 单文件 / 50MB 总请求限制
-6. **SQL注入防护**: JPA/Hibernate 参数化查询
+2. **密码**: 前端明文经 HTTPS 传输，后端 BCrypt 加密存储
+3. **拦截器**: JwtAuthInterceptor 拦截所有 `/api/**`（仅登录/注册/公开资讯接口例外）
+4. **CORS**: 白名单可配置（`CORS_ALLOWED_ORIGINS`），默认仅本地开发来源
+5. **文件上传**: 仅允许 JPG/PNG/GIF/WEBP（按文件头校验），10MB 单文件 / 50MB 总请求限制
+6. **越权防护**: 错题/图片/表现/奖惩/标签等按 `userId` 校验归属
+7. **SQL注入防护**: JPA/Hibernate 参数化查询
 
 ---
 

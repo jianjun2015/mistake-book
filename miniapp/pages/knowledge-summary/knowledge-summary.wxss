@@ -1,0 +1,85 @@
+/* pages/knowledge-summary/knowledge-summary.wxss */
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.header .title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.header .subtitle {
+  font-size: 24rpx;
+  color: #999;
+}
+
+.selector-card {
+  padding: 8rpx 24rpx;
+}
+
+.selector-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.selector-row:last-child {
+  border-bottom: none;
+}
+
+.selector-label {
+  font-size: 28rpx;
+  color: #666;
+}
+
+.picker-value {
+  font-size: 30rpx;
+  color: #1890ff;
+  font-weight: 500;
+}
+
+.subject-grid {
+  display: flex;
+  gap: 20rpx;
+  margin-bottom: 20rpx;
+}
+
+.subject-card {
+  flex: 1;
+  background: #fff;
+  border-radius: 12rpx;
+  padding: 36rpx 12rpx 28rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+}
+
+.subject-icon {
+  font-size: 56rpx;
+}
+
+.subject-name {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.subject-desc {
+  font-size: 22rpx;
+  color: #999;
+  text-align: center;
+}
+
+.tip {
+  padding: 0 12rpx;
+  font-size: 24rpx;
+  color: #999;
+  line-height: 1.7;
+}

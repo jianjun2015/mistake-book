@@ -1,0 +1,5 @@
+<!--pages/knowledge-viewer/knowledge-viewer.wxml-->
+<web-view wx:if="{{url}}" src="{{url}}"></web-view>
+<view wx:else class="empty-state">
+  <text>页面地址无效</text>
+</view>

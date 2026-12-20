@@ -9,6 +9,22 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    // antd 组件库单块约 1.1MB（gzip 后约 360KB），单独拆块并放宽告警阈值
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          const p = id.replace(/\\/g, '/')
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(p)) return 'react'
+          if (/node_modules\/(antd|@ant-design|@rc-component|rc-[^/]+)\//.test(p)) return 'antd'
+          if (/node_modules\/(jspdf|html2canvas|canvg|dompurify|fflate|core-js)\//.test(p)) return 'pdf'
+          return 'vendor'
+        },
+      },
+    },
+  },
   server: {
     host: '0.0.0.0',
     port: 3000,

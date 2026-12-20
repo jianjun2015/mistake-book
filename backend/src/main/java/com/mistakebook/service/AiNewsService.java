@@ -10,6 +10,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+/**
+ * AI 资讯服务。
+ * <p>
+ * 注意：当前资讯内容为内置示例数据（非外部抓取），{@link #scheduledRefresh()} 仅定时重建内存缓存。
+ */
 @Slf4j
 @Service
 public class AiNewsService {

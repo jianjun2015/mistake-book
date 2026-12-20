@@ -4,13 +4,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Layout, List, Input, Button, Tag, Avatar, Badge, message, Statistic,
-  Row, Col, Empty, Spin, Popconfirm, Dropdown, Modal, Tree, Tooltip
+  Row, Col, Empty, Spin, Popconfirm, Dropdown, Modal
 } from 'antd';
 import {
   UserOutlined, SendOutlined, CheckCircleOutlined, ReloadOutlined,
   CustomerServiceOutlined, ClockCircleOutlined, EditOutlined, StarOutlined, StarFilled,
-  FolderOutlined, FolderAddOutlined, DeleteOutlined, DragOutlined, MoreOutlined, PaperClipOutlined, AudioOutlined, StopOutlined,
-  RightOutlined
+  FolderOutlined, FolderAddOutlined, DeleteOutlined, MoreOutlined, PaperClipOutlined, AudioOutlined, StopOutlined
 } from '@ant-design/icons';
 import csRequest from '../../utils/csRequest';
 
@@ -20,7 +19,7 @@ interface Session {
   id: number; user_name: string; user_id: string; status: string;
   updated_at: string; satisfaction: number | null; directory_id: number | null; starred: number;
 }
-interface Msg { id: number; role: string; content: string; created_at: string; }
+interface Msg { id: number; role: string; content: string; created_at: string; msg_type?: string; metadata?: any; }
 interface Directory { id: number; name: string; parent_id: number | null; }
 
 const statusColors: Record<string, string> = { active: 'blue', waiting_human: 'orange', human_handling: 'green', closed: 'gray' };

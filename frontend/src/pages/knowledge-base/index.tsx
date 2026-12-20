@@ -11,13 +11,11 @@ import {
   UploadOutlined, SearchOutlined, MessageOutlined, DeleteOutlined,
   FileTextOutlined, FilePdfOutlined, FileWordOutlined, FileExcelOutlined,
   FileImageOutlined, AudioOutlined, VideoCameraOutlined, CodeOutlined,
-  FolderOutlined, TagOutlined, PlusOutlined, SendOutlined, ReloadOutlined, DatabaseOutlined,
-  GlobalOutlined
+  FolderOutlined, TagOutlined, PlusOutlined, SendOutlined, ReloadOutlined, DatabaseOutlined
 } from '@ant-design/icons';
 import request from '../../utils/kbRequest';
 
 const { Title, Text, Paragraph } = Typography;
-const { TabPane } = Tabs;
 const { Dragger } = Upload;
 
 // 文件类型图标映射
@@ -77,7 +75,7 @@ const KnowledgeBasePage: React.FC = () => {
   const loadDocs = useCallback(async () => {
     setDocsLoading(true);
     try {
-      const res = await request.get('/documents/', {
+      const res: any = await request.get('/documents/', {
         params: { category, page, size: 20 }
       });
       setDocs(res.items || []);
@@ -91,7 +89,7 @@ const KnowledgeBasePage: React.FC = () => {
   // 加载统计
   const loadStats = useCallback(async () => {
     try {
-      const res = await request.get('/documents/stats/overview');
+      const res: any = await request.get('/documents/stats/overview');
       setStats(res);
     } catch (e) {
       console.error(e);
@@ -101,7 +99,7 @@ const KnowledgeBasePage: React.FC = () => {
   // 加载分类和标签
   const loadMeta = useCallback(async () => {
     try {
-      const [cats, tgs] = await Promise.all([
+      const [cats, tgs]: any = await Promise.all([
         request.get('/categories'),
         request.get('/tags')
       ]);
@@ -156,7 +154,7 @@ const KnowledgeBasePage: React.FC = () => {
     }
     setSearching(true);
     try {
-      const res = await request.post('/search/', {
+      const res: any = await request.post('/search/', {
         query: searchQuery,
         search_type: searchType,
         top_k: 10
@@ -181,7 +179,7 @@ const KnowledgeBasePage: React.FC = () => {
     setMessages(prev => [...prev, { role: 'user', content: question }]);
     setChatting(true);
     try {
-      const res = await request.post('/chat/', {
+      const res: any = await request.post('/chat/', {
         question,
         conversation_id: conversationId,
         use_rag: true

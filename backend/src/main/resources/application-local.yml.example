@@ -14,8 +14,6 @@ spring:
       host: 127.0.0.1
       port: 6379
       password: your-local-redis-password
-    mongodb:
-      uri: mongodb://127.0.0.1:27017/mistakebook
 
 app:
   cors:

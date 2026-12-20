@@ -1,0 +1,6 @@
+/* pages/knowledge-viewer/knowledge-viewer.wxss */
+.empty-state {
+  text-align: center;
+  padding: 100rpx 0;
+  color: #999;
+}

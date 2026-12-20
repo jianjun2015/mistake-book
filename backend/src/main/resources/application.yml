@@ -32,9 +32,6 @@ spring:
       password: ${REDIS_PASSWORD:}
       database: ${REDIS_DATABASE:0}
       timeout: 3000
-    # MongoDB 配置
-    mongodb:
-      uri: ${MONGODB_URI:mongodb://127.0.0.1:27017/mistakebook}
 
 server:
   port: ${SERVER_PORT:9999}

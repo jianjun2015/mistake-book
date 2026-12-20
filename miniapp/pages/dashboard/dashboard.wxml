@@ -46,6 +46,10 @@
       <text class="action-icon">➕</text>
       <text class="action-text">添加错题</text>
     </view>
+    <view class="action-btn" bindtap="goKnowledgeSummary">
+      <text class="action-icon">📚</text>
+      <text class="action-text">知识总结</text>
+    </view>
   </view>
 
   <view class="recent-card card">

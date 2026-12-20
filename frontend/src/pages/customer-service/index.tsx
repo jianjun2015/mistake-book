@@ -3,7 +3,7 @@
  */
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Card, Input, Button, Avatar, Tag, Rate, Modal, Spin, Empty, message, Tooltip, Space
+  Card, Input, Button, Avatar, Tag, Rate, Modal, Spin, Empty, message, Space
 } from 'antd';
 import {
   SendOutlined, UserOutlined, RobotOutlined, CustomerServiceOutlined,

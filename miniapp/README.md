@@ -12,6 +12,7 @@
 - ✅ 掌握状态跟踪（未掌握、半掌握、已掌握）
 - ✅ 关键词搜索
 - ✅ 学习概览统计
+- ✅ 知识总结（按年级/学期/科目打开 Web 端知识页）
 
 ## 项目结构
 
@@ -30,6 +31,8 @@ miniapp/
 │   ├── mistake-detail/      # 错题详情
 │   ├── mistake-form/        # 添加/编辑错题
 │   └── search/              # 搜索页
+│   ├── knowledge-summary/   # 知识总结（选年级/学期/科目）
+│   └── knowledge-viewer/    # 知识页 web-view 容器
 ├── components/               # 组件
 ├── utils/                    # 工具函数
 │   ├── request.js           # 请求封装

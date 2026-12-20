@@ -11,7 +11,9 @@
     "pages/phonetic-learning/phonetic-learning",
     "pages/phonetic-practice/phonetic-practice",
     "pages/ai-tech/ai-tech",
-    "pages/learning-methods/learning-methods"
+    "pages/learning-methods/learning-methods",
+    "pages/knowledge-summary/knowledge-summary",
+    "pages/knowledge-viewer/knowledge-viewer"
   ],
   "window": {
     "backgroundTextStyle": "light",

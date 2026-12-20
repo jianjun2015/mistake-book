@@ -1,0 +1,41 @@
+<!--pages/knowledge-summary/knowledge-summary.wxml-->
+<view class="container">
+  <view class="header card">
+    <text class="title">📚 知识总结</text>
+    <text class="subtitle">一年级至五年级 · 语文 / 数学 / 英语</text>
+  </view>
+
+  <view class="card selector-card">
+    <view class="selector-row">
+      <text class="selector-label">年级</text>
+      <picker mode="selector" range="{{gradeOptions}}" range-key="name" value="{{gradeIndex}}" bindchange="onGradeChange">
+        <view class="picker-value">{{gradeOptions[gradeIndex].name}} ▾</view>
+      </picker>
+    </view>
+    <view class="selector-row">
+      <text class="selector-label">学期</text>
+      <picker mode="selector" range="{{semesterOptions}}" range-key="name" value="{{semesterIndex}}" bindchange="onSemesterChange">
+        <view class="picker-value">{{semesterOptions[semesterIndex].name}} ▾</view>
+      </picker>
+    </view>
+  </view>
+
+  <view class="subject-grid">
+    <view
+      class="subject-card"
+      wx:for="{{subjectOptions}}"
+      wx:key="key"
+      data-subject="{{item}}"
+      bindtap="openSubject"
+      style="border-top: 6rpx solid {{item.color}};"
+    >
+      <text class="subject-icon">{{item.icon}}</text>
+      <text class="subject-name">{{item.name}}</text>
+      <text class="subject-desc">{{gradeOptions[gradeIndex].name}}{{semesterOptions[semesterIndex].name}}</text>
+    </view>
+  </view>
+
+  <view class="tip">
+    <text>点击科目查看对应知识总结；页面由 Web 端提供，需联网加载。</text>
+  </view>
+</view>

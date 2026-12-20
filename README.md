@@ -20,7 +20,7 @@
 ### 👤 用户系统
 - 用户注册（用户名、密码、年级、性别）
 - 用户登录（JWT + Redis Token 存储）
-- 密码加密（前端 Base64 + 后端 BCrypt）
+- 密码存储（后端 BCrypt；前端明文经 HTTPS 传输）
 - 退出登录
 
 ### 📚 知识总结
@@ -59,7 +59,7 @@
 - 46个AI技术介绍（大语言模型、开源模型、AI Agent、图像生成、视频生成、AI编程、语音技术、RAG & 知识库、向量数据库）
 - 热点文章（带热门标签）
 - 新技术发布
-- 每3小时自动刷新
+- 内置示例数据，缓存每 3 小时刷新一次
 
 ### 🎯 拓展实践
 - **学生小实验**：火山喷发、彩虹牛奶、鸡蛋浮沉、静电实验、植物生长、表面张力
@@ -75,10 +75,8 @@
 - Spring Data JPA
 - MySQL 8.0
 - Redis
-- MongoDB
 - JWT 认证
-- Knife4j (Swagger API 文档)
-- PowerJob（分布式任务调度）
+- Knife4j (Swagger API 文档，由 `DOCS_ENABLED` 控制开关)
 - Maven
 
 ### 前端
@@ -95,8 +93,9 @@
 
 ### 部署
 - Nginx 反向代理
-- Docker（Redis、MongoDB）
+- systemd 服务管理
 - 腾讯云服务器
+- 详细部署步骤见 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
 ## 快速启动
 
@@ -106,18 +105,19 @@
 - Maven 3.8+
 - MySQL 8.0
 - Redis
-- MongoDB
 
 ### 后端启动
 
 ```bash
+# 首次需准备本地配置（含数据库/Redis 连接，已被 gitignore）
+cp backend/src/main/resources/application-local.yml.example backend/config/application-local.yml
 cd backend
 mvn spring-boot:run
 ```
 
 后端启动后访问：
 - API 服务: http://localhost:9999
-- API 文档: http://localhost:9999/doc.html
+- API 文档: http://localhost:9999/doc.html（本地 `app.docs.enabled=true` 时可用；生产默认关闭）
 
 ### 前端启动
 
@@ -190,6 +190,9 @@ mistake-book/
 | DELETE | /api/mistakes/{id} | 删除错题 |
 | PUT | /api/mistakes/{id}/status | 更新掌握状态 |
 | GET | /api/mistakes/search | 搜索错题 |
+| GET | /api/mistakes/stats | 掌握情况统计 |
+| GET | /api/mistakes/subjects | 学科列表 |
+| GET | /api/mistakes/subject/{subject} | 按学科筛选 |
 
 ### 图片接口
 | 方法 | 路径 | 描述 |
@@ -213,7 +216,8 @@ mistake-book/
 ## 访问地址
 
 - Web 端：https://ty66666.cloud/
-- API 文档：https://ty66666.cloud/doc.html
+- API 文档：仅测试环境开启（生产默认 `DOCS_ENABLED=false` 关闭）
+- 部署文档：[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) / [HTML 版](docs/DEPLOYMENT.html)
 
 ## GitHub
 

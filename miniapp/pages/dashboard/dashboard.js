@@ -68,6 +68,10 @@ Page({
     wx.switchTab({ url: '/pages/mistake-form/mistake-form' });
   },
 
+  goKnowledgeSummary() {
+    wx.navigateTo({ url: '/pages/knowledge-summary/knowledge-summary' });
+  },
+
   goDetail(e) {
     const id = e.currentTarget.dataset.id;
     wx.navigateTo({ url: `/pages/mistake-detail/mistake-detail?id=${id}` });
