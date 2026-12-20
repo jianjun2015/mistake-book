@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<!-- 本文件由 scripts/build_deploy_doc.py 根据 docs/DEPLOYMENT.md 自动生成，请勿手动编辑；
+     修改 docs/DEPLOYMENT.md 后请运行 python3 scripts/build_deploy_doc.py 重新生成。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>错题本系统部署文档</title>
+<style>
+:root {
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --text: #1f2937;
+  --text-soft: #5b6472;
+  --border: #e3e8ef;
+  --accent: #2f5fe3;
+  --accent-soft: #eef3ff;
+  --code-bg: #0f172a;
+  --code-head: #17223b;
+  --code-text: #e6edf7;
+  --code-muted: #93a4c3;
+  --warn-bg: #fff8e6;
+  --warn-border: #e8a317;
+  --radius: 10px;
+  --sidebar-w: 276px;
+  --mono: "JetBrains Mono", "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  font-size: 15.5px;
+  line-height: 1.75;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 22px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.topbar-title { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.badge {
+  font-size: 11.5px; color: var(--text-soft); background: #eef1f6;
+  border: 1px solid var(--border); border-radius: 999px; padding: 1px 10px; white-space: nowrap;
+}
+.topbar-actions { display: flex; align-items: center; gap: 8px; }
+.btn {
+  font: inherit; font-size: 13px; color: var(--text-soft);
+  background: #fff; border: 1px solid var(--border); border-radius: 8px;
+  padding: 4px 12px; cursor: pointer;
+}
+.btn:hover { color: var(--accent); border-color: #c7d5f7; background: var(--accent-soft); }
+
+.layout { display: flex; max-width: 1440px; margin: 0 auto; }
+.sidebar {
+  position: sticky; top: 53px; align-self: flex-start;
+  width: var(--sidebar-w); flex: 0 0 var(--sidebar-w);
+  max-height: calc(100vh - 53px); overflow-y: auto;
+  padding: 20px 12px 40px 18px;
+  font-size: 13.5px;
+}
+.sidebar-title { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--text-soft); padding: 0 10px 8px; }
+.sidebar ul { list-style: none; margin: 0; padding: 0; }
+.sidebar li { margin: 1px 0; }
+.sidebar a {
+  display: block; color: var(--text-soft); padding: 3px 10px;
+  border-left: 2px solid transparent; border-radius: 0 6px 6px 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sidebar a:hover { color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+.sidebar a.active { color: var(--accent); border-left-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.sidebar a.lvl-3 { padding-left: 24px; font-size: 12.8px; }
+
+main { flex: 1; min-width: 0; padding: 26px 30px 90px; }
+article {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 34px 46px 44px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+.mobile-toc { display: none; margin: 0 0 20px; border: 1px solid var(--border); border-radius: 10px; background: #fafbfd; padding: 8px 14px; }
+.mobile-toc summary { cursor: pointer; font-weight: 600; }
+.mobile-toc a { display: block; padding: 2px 0; font-size: 13.5px; }
+.mobile-toc a.lvl-3 { padding-left: 16px; }
+
+h1, h2, h3, h4 { line-height: 1.4; scroll-margin-top: 70px; position: relative; }
+h1 { font-size: 30px; margin: 0 0 18px; letter-spacing: -0.01em; }
+h2 { font-size: 22px; margin: 40px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+h3 { font-size: 17.5px; margin: 28px 0 10px; }
+h4 { font-size: 15.5px; margin: 22px 0 8px; color: #334155; }
+.anchor { margin-left: 8px; font-size: 0.75em; color: #b6c0d1; opacity: 0; font-weight: 400; }
+h1:hover .anchor, h2:hover .anchor, h3:hover .anchor, h4:hover .anchor { opacity: 1; }
+p { margin: 12px 0; }
+hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+ul, ol { margin: 10px 0; padding-left: 24px; }
+li { margin: 4px 0; }
+li > ul, li > ol { margin: 4px 0; }
+strong { font-weight: 650; }
+
+code {
+  font-family: var(--mono); font-size: 0.88em;
+  background: #eef1f6; color: #24324a; border-radius: 5px; padding: 1.5px 5px;
+}
+.code-block { margin: 16px 0; border-radius: var(--radius); overflow: hidden; background: var(--code-bg); }
+.code-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 14px; background: var(--code-head); color: var(--code-muted);
+  font-size: 12px; font-family: var(--mono); letter-spacing: 0.04em;
+}
+.copy-btn {
+  font: inherit; font-size: 12px; color: var(--code-muted);
+  background: transparent; border: 1px solid #2b3b5c; border-radius: 6px;
+  padding: 1px 9px; cursor: pointer;
+}
+.copy-btn:hover { color: #fff; border-color: #4a5f8c; }
+.code-block pre { margin: 0; padding: 14px 16px; overflow-x: auto; }
+.code-block pre code {
+  background: none; padding: 0; color: var(--code-text);
+  font-size: 13px; line-height: 1.62; white-space: pre;
+}
+
+blockquote {
+  margin: 16px 0; padding: 10px 16px;
+  background: var(--accent-soft); border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0; color: #334155;
+}
+blockquote.warn { background: var(--warn-bg); border-left-color: var(--warn-border); }
+blockquote p { margin: 4px 0; }
+blockquote ul, blockquote ol { margin: 4px 0; }
+
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--border); padding: 7px 12px; text-align: left; vertical-align: top; }
+thead th { background: #f1f4f9; font-weight: 650; white-space: nowrap; }
+tbody tr:nth-child(even) { background: #fafbfd; }
+
+ul.task-list { list-style: none; padding-left: 2px; }
+ul.task-list li.task { display: flex; gap: 8px; align-items: flex-start; margin: 5px 0; }
+ul.task-list input[type="checkbox"] { margin-top: 7px; accent-color: var(--accent); }
+ul.task-list li.task > span { flex: 1; }
+
+#back-to-top {
+  position: fixed; right: 22px; bottom: 22px; z-index: 50;
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid var(--border); background: #fff; color: var(--text-soft);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  font-size: 18px; cursor: pointer; opacity: 0; pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+#back-to-top.show { opacity: 1; pointer-events: auto; }
+#back-to-top:hover { color: var(--accent); }
+
+@media (max-width: 1080px) {
+  .sidebar { display: none; }
+  .mobile-toc { display: block; }
+  main { padding: 14px 12px 70px; }
+  article { padding: 22px 16px 30px; border-radius: 10px; }
+  h1 { font-size: 24px; }
+  h2 { font-size: 19px; }
+}
+@media print {
+  body { background: #fff; font-size: 12pt; }
+  .topbar, .sidebar, .mobile-toc, #back-to-top { display: none !important; }
+  .layout { display: block; }
+  main { padding: 0; }
+  article { border: none; box-shadow: none; padding: 0; }
+  .code-block, table, blockquote { break-inside: avoid; }
+  .code-block { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: inherit; text-decoration: none; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-left">
+    <span class="topbar-title">错题本系统部署文档</span>
+    <span class="badge">由 docs/DEPLOYMENT.md 自动生成</span>
+  </div>
+  <div class="topbar-actions">
+    <a class="btn" href="DEPLOYMENT.md">Markdown 源文件</a>
+    <button class="btn" type="button" onclick="window.print()">打印 / 导出 PDF</button>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" aria-label="目录"><div class="sidebar-title">目录</div><ul><li><a class="lvl-2" href="#1-部署架构总览">1. 部署架构总览</a></li><li><a class="lvl-2" href="#2-环境要求与依赖服务">2. 环境要求与依赖服务</a></li><li><a class="lvl-3" href="#21-依赖安装ubuntu-全新服务器示例">2.1 依赖安装（Ubuntu 全新服务器示例）</a></li><li><a class="lvl-3" href="#22-构建运行环境">2.2 构建/运行环境</a></li><li><a class="lvl-3" href="#23-关于-mongodb">2.3 关于 MongoDB</a></li><li><a class="lvl-3" href="#24-数据库初始化">2.4 数据库初始化</a></li><li><a class="lvl-3" href="#25-redis">2.5 Redis</a></li><li><a class="lvl-3" href="#26-网络与端口">2.6 网络与端口</a></li><li><a class="lvl-2" href="#3-后端部署">3. 后端部署</a></li><li><a class="lvl-3" href="#31-环境变量清单必配-可选">3.1 环境变量清单（必配 / 可选）</a></li><li><a class="lvl-3" href="#32-关于-application-localyml-与-profile">3.2 关于 application-local.yml 与 profile</a></li><li><a class="lvl-3" href="#33-构建">3.3 构建</a></li><li><a class="lvl-3" href="#34-运行两种方式任选其一">3.4 运行（两种方式，任选其一）</a></li><li><a class="lvl-3" href="#35-启动自检">3.5 启动自检</a></li><li><a class="lvl-3" href="#36-升级与重启">3.6 升级与重启</a></li><li><a class="lvl-3" href="#37-上传目录权限">3.7 上传目录权限</a></li><li><a class="lvl-2" href="#4-web-前端部署">4. Web 前端部署</a></li><li><a class="lvl-3" href="#41-构建">4.1 构建</a></li><li><a class="lvl-3" href="#42-nginx-静态部署推荐与后端同机">4.2 Nginx 静态部署（推荐，与后端同机）</a></li><li><a class="lvl-3" href="#43-vercel-部署备选">4.3 Vercel 部署（备选）</a></li><li><a class="lvl-3" href="#44-静态资源缓存建议">4.4 静态资源缓存建议</a></li><li><a class="lvl-3" href="#45-本地完整部署开发机-演示环境">4.5 本地完整部署（开发机 / 演示环境）</a></li><li><a class="lvl-2" href="#5-nginx-完整配置示例">5. Nginx 完整配置示例</a></li><li><a class="lvl-2" href="#6-https-证书">6. HTTPS 证书</a></li><li><a class="lvl-2" href="#7-微信小程序发布">7. 微信小程序发布</a></li><li><a class="lvl-2" href="#8-上线检查清单">8. 上线检查清单</a></li><li><a class="lvl-2" href="#9-同仓库其他服务简述">9. 同仓库其他服务（简述）</a></li><li><a class="lvl-2" href="#10-运维与排障">10. 运维与排障</a></li><li><a class="lvl-3" href="#101-日志">10.1 日志</a></li><li><a class="lvl-3" href="#102-重启-停止">10.2 重启 / 停止</a></li><li><a class="lvl-3" href="#103-备份与恢复">10.3 备份与恢复</a></li><li><a class="lvl-3" href="#104-一键自检脚本建议每月跑一次">10.4 一键自检脚本（建议每月跑一次）</a></li><li><a class="lvl-3" href="#105-常见排障">10.5 常见排障</a></li><li><a class="lvl-2" href="#11-回滚方案">11. 回滚方案</a></li><li><a class="lvl-2" href="#12-常见问题-faq">12. 常见问题 FAQ</a></li></ul></nav>
+  <main>
+    <article>
+      <details class="mobile-toc"><summary>目录</summary><a class="lvl-2" href="#1-部署架构总览">1. 部署架构总览</a><a class="lvl-2" href="#2-环境要求与依赖服务">2. 环境要求与依赖服务</a><a class="lvl-3" href="#21-依赖安装ubuntu-全新服务器示例">2.1 依赖安装（Ubuntu 全新服务器示例）</a><a class="lvl-3" href="#22-构建运行环境">2.2 构建/运行环境</a><a class="lvl-3" href="#23-关于-mongodb">2.3 关于 MongoDB</a><a class="lvl-3" href="#24-数据库初始化">2.4 数据库初始化</a><a class="lvl-3" href="#25-redis">2.5 Redis</a><a class="lvl-3" href="#26-网络与端口">2.6 网络与端口</a><a class="lvl-2" href="#3-后端部署">3. 后端部署</a><a class="lvl-3" href="#31-环境变量清单必配-可选">3.1 环境变量清单（必配 / 可选）</a><a class="lvl-3" href="#32-关于-application-localyml-与-profile">3.2 关于 application-local.yml 与 profile</a><a class="lvl-3" href="#33-构建">3.3 构建</a><a class="lvl-3" href="#34-运行两种方式任选其一">3.4 运行（两种方式，任选其一）</a><a class="lvl-3" href="#35-启动自检">3.5 启动自检</a><a class="lvl-3" href="#36-升级与重启">3.6 升级与重启</a><a class="lvl-3" href="#37-上传目录权限">3.7 上传目录权限</a><a class="lvl-2" href="#4-web-前端部署">4. Web 前端部署</a><a class="lvl-3" href="#41-构建">4.1 构建</a><a class="lvl-3" href="#42-nginx-静态部署推荐与后端同机">4.2 Nginx 静态部署（推荐，与后端同机）</a><a class="lvl-3" href="#43-vercel-部署备选">4.3 Vercel 部署（备选）</a><a class="lvl-3" href="#44-静态资源缓存建议">4.4 静态资源缓存建议</a><a class="lvl-3" href="#45-本地完整部署开发机-演示环境">4.5 本地完整部署（开发机 / 演示环境）</a><a class="lvl-2" href="#5-nginx-完整配置示例">5. Nginx 完整配置示例</a><a class="lvl-2" href="#6-https-证书">6. HTTPS 证书</a><a class="lvl-2" href="#7-微信小程序发布">7. 微信小程序发布</a><a class="lvl-2" href="#8-上线检查清单">8. 上线检查清单</a><a class="lvl-2" href="#9-同仓库其他服务简述">9. 同仓库其他服务（简述）</a><a class="lvl-2" href="#10-运维与排障">10. 运维与排障</a><a class="lvl-3" href="#101-日志">10.1 日志</a><a class="lvl-3" href="#102-重启-停止">10.2 重启 / 停止</a><a class="lvl-3" href="#103-备份与恢复">10.3 备份与恢复</a><a class="lvl-3" href="#104-一键自检脚本建议每月跑一次">10.4 一键自检脚本（建议每月跑一次）</a><a class="lvl-3" href="#105-常见排障">10.5 常见排障</a><a class="lvl-2" href="#11-回滚方案">11. 回滚方案</a><a class="lvl-2" href="#12-常见问题-faq">12. 常见问题 FAQ</a></details>
+      <h1 id="错题本系统部署文档">错题本系统部署文档<a class="anchor" href="#错题本系统部署文档" aria-label="链接到本节">#</a></h1>
+<blockquote class="note"><p>适用版本：v1.0.0（2026-12）<br>覆盖范围：后端 <code>backend/</code>（Spring Boot）、Web 前端 <code>frontend/</code>（Vite + React）、微信小程序 <code>miniapp/</code><br>同仓库内的 <code>agent-service/</code>、<code>knowledge-base/</code>、<code>customer-service/</code>、<code>video-generator/</code>、<code>code-assistant/</code> 为独立子系统，本文仅在「第 9 节 同仓库其他服务」简述，不展开。<br>HTML 版本：<code>docs/DEPLOYMENT.html</code>（由 <code>scripts/build_deploy_doc.py</code> 自动生成；<strong>修改本文后请运行 <code>python3 scripts/build_deploy_doc.py</code> 同步更新 HTML</strong>）</p></blockquote>
+<hr>
+<h2 id="目录">目录<a class="anchor" href="#目录" aria-label="链接到本节">#</a></h2>
+<ol>
+<li><a href="#1-部署架构总览">部署架构总览</a></li>
+<li><a href="#2-环境要求与依赖服务">环境要求与依赖服务</a></li>
+<li><a href="#3-后端部署">后端部署</a></li>
+<li><a href="#4-web-前端部署">Web 前端部署</a></li>
+<li><a href="#5-nginx-完整配置示例">Nginx 完整配置示例</a></li>
+<li><a href="#6-https-证书">HTTPS 证书</a></li>
+<li><a href="#7-微信小程序发布">微信小程序发布</a></li>
+<li><a href="#8-上线检查清单">上线检查清单</a></li>
+<li><a href="#9-同仓库其他服务简述">同仓库其他服务（简述）</a></li>
+<li><a href="#10-运维与排障">运维与排障</a></li>
+<li><a href="#11-回滚方案">回滚方案</a></li>
+<li><a href="#12-常见问题-faq">常见问题 FAQ</a></li>
+</ol>
+<hr>
+<h2 id="1-部署架构总览">1. 部署架构总览<a class="anchor" href="#1-部署架构总览" aria-label="链接到本节">#</a></h2>
+<div class="code-block" data-lang="text"><div class="code-head"><span class="code-lang">text</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-text">                    ┌──────────────────────────────┐
+   浏览器 / 小程序   │           Nginx :443          │
+   ───────────────▶ │  ty66666.cloud                │
+                    │  ├─ /             → 前端 dist  │
+                    │  ├─ /api/         → :9999      │
+                    │  ├─ /uploads/     → :9999      │
+                    │  └─ /doc.html     → 仅测试环境  │
+                    └──────────────┬───────────────┘
+                                   │
+                    ┌──────────────▼───────────────┐
+                    │   Spring Boot 后端 :9999      │
+                    │   mistake-book-1.0.0.jar      │
+                    └───┬──────────┬──────────┬────┘
+                        │          │          │
+                 ┌──────▼───┐ ┌────▼─────┐ ┌──▼──────────┐
+                 │ MySQL 8  │ │ Redis 7  │ │ 本地磁盘     │
+                 │ :3306    │ │ :6379    │ │ backend/uploads│
+                 └──────────┘ └──────────┘ └─────────────┘</code></pre></div>
+<p>要点：</p>
+<ul>
+<li><strong>后端只暴露一个端口 9999</strong>，由 Nginx 统一反代；后端本身不需要对公网开放 9999。</li>
+<li><strong>图片存储在后端本机磁盘</strong>（<code>UPLOAD_DIR</code>，默认 <code>backend/uploads</code>），访问路径为 <code>/uploads/&lt;文件名&gt;</code>。后端自身通过 <code>ResourceConfig</code> 将 <code>/uploads/**</code> 映射到磁盘，Nginx 必须同时反代 <code>/uploads/</code>，否则线上图片 404。</li>
+<li><strong>接口文档默认关闭</strong>：<code>DOCS_ENABLED=false</code>（默认）时 <code>/doc.html</code>、<code>/v3/api-docs</code>、<code>/swagger-ui/**</code>、<code>/webjars/**</code> 均返回 404；测试环境如需打开，设 <code>DOCS_ENABLED=true</code>。</li>
+<li><strong>CORS 白名单</strong>：默认只允许 <code>http://localhost:5173,http://localhost:3000</code>。若前端与后端<strong>不同源</strong>（例如前端放 Vercel、后端在独立域名），必须把前端域名加入 <code>CORS_ALLOWED_ORIGINS</code>；同源部署（Nginx 统一反代，推荐）则无需配置。</li>
+<li><strong>单用户单会话</strong>：登录 Token 存 Redis，过期时间与 JWT 一致（默认 7 天）；同一账号再次登录会使旧 Token 失效。</li>
+<li><strong>状态存储</strong>：MySQL 存业务数据，Redis 存登录 Token、登录失败计数、知识疑难点；MongoDB 目前没有业务使用，可不部署（见 §2 说明）。</li>
+</ul>
+<hr>
+<h2 id="2-环境要求与依赖服务">2. 环境要求与依赖服务<a class="anchor" href="#2-环境要求与依赖服务" aria-label="链接到本节">#</a></h2>
+<h3 id="21-依赖安装ubuntu-全新服务器示例">2.1 依赖安装（Ubuntu 全新服务器示例）<a class="anchor" href="#21-依赖安装ubuntu-全新服务器示例" aria-label="链接到本节">#</a></h3>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">sudo apt update
+# Nginx、MySQL、Redis
+sudo apt install -y nginx mysql-server redis-server
+
+# JDK 23（Adoptium/Temurin 官方 apt 源示例；也可用系统包或 SDKMAN）
+wget -qO - https://packages.adoptium.net/artifactory/api/gpg/key/public | sudo gpg --dearmor -o /usr/share/keyrings/adoptium.gpg
+echo "deb [signed-by=/usr/share/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb $(awk -F= '/^VERSION_CODENAME/{print $2}' /etc/os-release) main" | sudo tee /etc/apt/sources.list.d/adoptium.list
+sudo apt update &amp;&amp; sudo apt install -y temurin-23-jdk
+
+# Node.js 18+（Ubuntu 24.04 自带 nodejs 18；如需新版可用 NodeSource）
+sudo apt install -y nodejs npm
+
+# Maven（仅构建机需要）
+sudo apt install -y maven
+
+# 防火墙：只放行 80/443，数据库端口不要对公网开放
+sudo ufw allow 80,443/tcp
+sudo ufw enable</code></pre></div>
+<blockquote class="note"><p>云服务器还需在<strong>安全组</strong>中放行 80/443，且<strong>不要</strong>放行 3306/6379/27017/9999。</p></blockquote>
+<h3 id="22-构建运行环境">2.2 构建/运行环境<a class="anchor" href="#22-构建运行环境" aria-label="链接到本节">#</a></h3>
+<div class="table-wrap"><table><thead><tr><th>组件</th><th>版本要求</th><th>说明</th></tr></thead><tbody><tr><td>JDK</td><td><strong>23</strong>（pom 中 <code>&lt;java.version&gt;23&lt;/java.version&gt;</code>）</td><td>需含 <code>java</code> 命令；亦可用 JDK 23 的 <code>jlink</code>/容器镜像</td></tr><tr><td>Maven</td><td>3.8+</td><td>只在构建机需要，运行 jar 不需要</td></tr><tr><td>Node.js</td><td>18+（实测 v24 可用）</td><td>仅构建前端需要</td></tr><tr><td>MySQL</td><td>8.0+</td><td>数据库 <code>mistakebook</code>，字符集 <code>utf8mb4</code></td></tr><tr><td>Redis</td><td>6.2+ / 7.x</td><td>Token、限流计数、疑难点</td></tr><tr><td>Nginx</td><td>1.18+</td><td>静态资源 + 反向代理 + HTTPS</td></tr></tbody></table></div>
+<blockquote class="note"><p>服务器为 Ubuntu（与仓库内既有 systemd 样例 <code>User=ubuntu</code>、<code>/home/ubuntu/workplace/mistake-book</code> 一致）。</p></blockquote>
+<h3 id="23-关于-mongodb">2.3 关于 MongoDB<a class="anchor" href="#23-关于-mongodb" aria-label="链接到本节">#</a></h3>
+<ul>
+<li><code>backend/pom.xml</code> 仍引入 <code>spring-boot-starter-data-mongodb</code>，启动时会尝试连接 <code>MONGODB_URI</code>（默认 <code>mongodb://127.0.0.1:27017/mistakebook</code>）。</li>
+<li>现有业务代码只有 <code>StudyLog</code> 实体/Repository 使用 Mongo，<strong>无业务接口依赖</strong>。</li>
+<li>两种做法任选其一：<ul>
+<li>不部署 Mongo：启动日志会打印连接失败告警，<strong>不影响启动和业务</strong>，但建议在 <code>application.yml</code> 中把 <code>spring.autoconfigure.exclude</code> 加入 <code>MongoAutoConfiguration</code>（或在环境变量里指向一个不可达地址并接受告警）。</li>
+<li>部署 Mongo：保留默认配置即可，无额外初始化。</li>
+</ul></li>
+</ul>
+<h3 id="24-数据库初始化">2.4 数据库初始化<a class="anchor" href="#24-数据库初始化" aria-label="链接到本节">#</a></h3>
+<p>仓库<strong>没有</strong> SQL 初始化脚本，表结构由 JPA 自动创建（<code>JPA_DDL_AUTO</code> 默认 <code>update</code>，即启动时按实体补齐表/字段）。</p>
+<div class="code-block" data-lang="sql"><div class="code-head"><span class="code-lang">sql</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-sql">-- 在 MySQL 中先手动创建库（只需一次）
+CREATE DATABASE IF NOT EXISTS mistakebook
+  DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'mistakebook'@'%' IDENTIFIED BY '请替换为强密码';
+GRANT ALL PRIVILEGES ON mistakebook.* TO 'mistakebook'@'%';
+FLUSH PRIVILEGES;</code></pre></div>
+<blockquote class="note"><p>首次启动后 JPA 会建表：<code>t_user</code>、<code>t_mistake</code>、<code>t_mistake_image</code>（含新字段 <code>user_id</code>）等。<br><strong>生产建议</strong>：首次成功后把 <code>JPA_DDL_AUTO</code> 改为 <code>validate</code> 或 <code>none</code>，避免结构性变更由 Hibernate 自动执行。</p></blockquote>
+<h3 id="25-redis">2.5 Redis<a class="anchor" href="#25-redis" aria-label="链接到本节">#</a></h3>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash"># 仅作为数据服务使用，建议开启密码并只监听内网
+sudo apt install -y redis-server      # Ubuntu / Debian
+# /etc/redis/redis.conf
+#   bind 127.0.0.1
+#   requirepass &lt;强密码&gt;</code></pre></div>
+<p>Redis 中会用到：<code>token:&lt;userId&gt;</code>、<code>login:fail:&lt;username&gt;</code>、<code>knowledge:doubt:&lt;userId&gt;:...</code>，以及知识疑难点（365 天过期）。默认使用 DB 0，可通过 <code>REDIS_DATABASE</code> 调整。</p>
+<h3 id="26-网络与端口">2.6 网络与端口<a class="anchor" href="#26-网络与端口" aria-label="链接到本节">#</a></h3>
+<div class="table-wrap"><table><thead><tr><th>端口</th><th>服务</th><th>暴露范围</th></tr></thead><tbody><tr><td>443/80</td><td>Nginx</td><td>公网</td></tr><tr><td>9999</td><td>Spring Boot</td><td>仅本机（Nginx 反代）</td></tr><tr><td>3306</td><td>MySQL</td><td>仅内网/本机（<strong>不要对公网开放</strong>）</td></tr><tr><td>6379</td><td>Redis</td><td>仅内网/本机（<strong>不要对公网开放</strong>）</td></tr><tr><td>27017</td><td>MongoDB</td><td>仅内网/本机（如部署）</td></tr></tbody></table></div>
+<hr>
+<h2 id="3-后端部署">3. 后端部署<a class="anchor" href="#3-后端部署" aria-label="链接到本节">#</a></h2>
+<h3 id="31-环境变量清单必配-可选">3.1 环境变量清单（必配 / 可选）<a class="anchor" href="#31-环境变量清单必配-可选" aria-label="链接到本节">#</a></h3>
+<p>配置全部通过环境变量注入（<code>application.yml</code> 只含占位符，无硬编码密钥）。</p>
+<div class="table-wrap"><table><thead><tr><th>环境变量</th><th>必填</th><th>默认值</th><th>说明</th></tr></thead><tbody><tr><td><code>MYSQL_HOST</code></td><td>是</td><td><code>127.0.0.1</code></td><td>MySQL 地址</td></tr><tr><td><code>MYSQL_PORT</code></td><td>否</td><td><code>3306</code></td><td></td></tr><tr><td><code>MYSQL_DATABASE</code></td><td>否</td><td><code>mistakebook</code></td><td></td></tr><tr><td><code>MYSQL_USERNAME</code></td><td>否</td><td><code>root</code></td><td>建议专用账号 <code>mistakebook</code></td></tr><tr><td><code>MYSQL_PASSWORD</code></td><td><strong>是</strong></td><td>空</td><td>明文密码，部署脚本权限需 <code>600</code></td></tr><tr><td><code>REDIS_HOST</code> / <code>REDIS_PORT</code></td><td>是</td><td><code>127.0.0.1</code> / <code>6379</code></td><td></td></tr><tr><td><code>REDIS_PASSWORD</code></td><td>视服务端</td><td>空</td><td>按 Redis 配置填写</td></tr><tr><td><code>REDIS_DATABASE</code></td><td>否</td><td><code>0</code></td><td>Redis DB 编号</td></tr><tr><td><code>MONGODB_URI</code></td><td>否</td><td><code>mongodb://127.0.0.1:27017/mistakebook</code></td><td>未部署 Mongo 可忽略</td></tr><tr><td><code>SERVER_PORT</code></td><td>否</td><td><code>9999</code></td><td></td></tr><tr><td><code>JWT_SECRET</code></td><td><strong>是</strong></td><td>开发默认值</td><td>生产必须替换，<strong>≥32 字符随机串</strong></td></tr><tr><td><code>JWT_EXPIRATION</code></td><td>否</td><td><code>604800000</code></td><td>7 天，毫秒</td></tr><tr><td><code>SPRING_PROFILES_ACTIVE</code></td><td>否</td><td><code>local</code></td><td>生产可设 <code>prod</code>；<code>local</code> 会尝试读 <code>backend/config/application-local.yml</code>（生产机上不存在该文件即可，见 §3.2）</td></tr><tr><td><code>CORS_ALLOWED_ORIGINS</code></td><td>视部署方式</td><td><code>http://localhost:5173,http://localhost:3000</code></td><td>同源部署可不改；跨域部署填前端域名，逗号分隔</td></tr><tr><td><code>DOCS_ENABLED</code></td><td>否</td><td><code>false</code></td><td>生产保持 <code>false</code>；测试环境可 <code>true</code></td></tr><tr><td><code>UPLOAD_DIR</code></td><td>否</td><td><code>./uploads</code></td><td>建议绝对路径，如 <code>/home/ubuntu/workplace/mistake-book/backend/uploads</code></td></tr><tr><td><code>JPA_DDL_AUTO</code></td><td>否</td><td><code>update</code></td><td>首次启动用它建表；稳定后改 <code>validate</code></td></tr><tr><td><code>JPA_SHOW_SQL</code></td><td>否</td><td><code>false</code></td><td></td></tr><tr><td><code>LOG_LEVEL</code></td><td>否</td><td><code>INFO</code></td><td>生产不建议 <code>DEBUG</code></td></tr></tbody></table></div>
+<p>生成 <code>JWT_SECRET</code> 示例：</p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">openssl rand -base64 48 | tr -d '\n'</code></pre></div>
+<blockquote class="note"><p>可选：Spring Boot 内置属性 <code>SERVER_ADDRESS=127.0.0.1</code>（环境变量）可让后端只监听本机，配合 Nginx 反代进一步避免 9999 暴露到公网（无需修改 <code>application.yml</code>）。</p></blockquote>
+<h3 id="32-关于-application-localyml-与-profile">3.2 关于 <code>application-local.yml</code> 与 profile<a class="anchor" href="#32-关于-application-localyml-与-profile" aria-label="链接到本节">#</a></h3>
+<ul>
+<li>仓库默认 profile 为 <code>local</code>（<code>SPRING_PROFILES_ACTIVE:local</code>），本地开发配置放在 <code>backend/config/application-local.yml</code>（Spring Boot 外部配置目录，已在 <code>.gitignore</code>，<strong>不会被打进 jar</strong>）。</li>
+<li>生产环境两种做法都安全：<ol>
+<li><code>SPRING_PROFILES_ACTIVE=prod</code> 且使用环境变量（推荐）；或</li>
+<li>保持默认 <code>local</code> 但生产机上不创建 <code>backend/config/application-local.yml</code>，仅靠环境变量。此时不会报错，所有变量有默认值（localhost / 空密码），<strong>必须显式提供 <code>MYSQL_*</code>、<code>REDIS_*</code>、<code>JWT_SECRET</code></strong>，否则会连到错误地址。</li>
+</ol></li>
+<li>⚠️ 我们已在打包验证中确认：<code>mvn clean package</code> 产出的 jar 内<strong>不含</strong> <code>application-local.yml</code>。<strong>如果从旧工作区直接拷贝 jar，请先 <code>mvn clean</code></strong>，否则旧的 <code>target/classes</code> 残留会把本地密钥打进去。</li>
+</ul>
+<h3 id="33-构建">3.3 构建<a class="anchor" href="#33-构建" aria-label="链接到本节">#</a></h3>
+<p>在构建机（或服务器）执行：</p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">cd /home/ubuntu/workplace/mistake-book/backend
+mvn clean package -DskipTests
+# 产物：target/mistake-book-1.0.0.jar（约 71 MB，已含内嵌 Tomcat）</code></pre></div>
+<blockquote class="note"><p>仓库目前没有单元测试，<code>-DskipTests</code> 仅为加速；若后续补测试可去掉。</p></blockquote>
+<h3 id="34-运行两种方式任选其一">3.4 运行（两种方式，任选其一）<a class="anchor" href="#34-运行两种方式任选其一" aria-label="链接到本节">#</a></h3>
+<h4 id="方式-asystemd推荐支持开机自启与自动重启">方式 A：systemd（推荐，支持开机自启与自动重启）<a class="anchor" href="#方式-asystemd推荐支持开机自启与自动重启" aria-label="链接到本节">#</a></h4>
+<p>创建 <code>/etc/systemd/system/mistake-book.service</code>：</p>
+<div class="code-block" data-lang="ini"><div class="code-head"><span class="code-lang">ini</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-ini">[Unit]
+Description=Mistake Book Spring Boot Backend (port 9999)
+After=network.target mysql.service redis-server.service
+Wants=mysql.service redis-server.service
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/workplace/mistake-book/backend
+EnvironmentFile=/home/ubuntu/.config/mistake-book.env
+ExecStart=/usr/bin/java -Xms256m -Xmx512m -jar /home/ubuntu/workplace/mistake-book/backend/target/mistake-book-1.0.0.jar
+Restart=always
+RestartSec=5
+SuccessExitStatus=143
+StandardOutput=append:/var/log/mistake-book.log
+StandardError=append:/var/log/mistake-book.error.log
+
+[Install]
+WantedBy=multi-user.target</code></pre></div>
+<p>部署环境变量文件（权限 600）：</p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">sudo tee /home/ubuntu/.config/mistake-book.env &gt; /dev/null &lt;&lt;'EOF'
+SPRING_PROFILES_ACTIVE=prod
+MYSQL_HOST=127.0.0.1
+MYSQL_PORT=3306
+MYSQL_DATABASE=mistakebook
+MYSQL_USERNAME=mistakebook
+MYSQL_PASSWORD=请替换
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_PASSWORD=请替换
+JWT_SECRET=请替换为至少32字符随机串
+JWT_EXPIRATION=604800000
+SERVER_PORT=9999
+UPLOAD_DIR=/home/ubuntu/workplace/mistake-book/backend/uploads
+CORS_ALLOWED_ORIGINS=https://ty66666.cloud
+DOCS_ENABLED=false
+JPA_DDL_AUTO=update
+LOG_LEVEL=INFO
+EOF
+chmod 600 /home/ubuntu/.config/mistake-book.env</code></pre></div>
+<p>启动与查看：</p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">sudo systemctl daemon-reload
+sudo systemctl enable --now mistake-book
+sudo systemctl status mistake-book
+journalctl -u mistake-book -f        # 或 tail -f /var/log/mistake-book.log</code></pre></div>
+<blockquote class="note"><p>注意：</p>
+<ul>
+<li><code>ExecStart</code> 的 jar 路径需与你实际放置 jar 的路径一致（上例为 <code>backend/target/</code> 下的构建产物）；<code>WorkingDirectory</code> 是相对路径基准，所以 <code>UPLOAD_DIR</code> 仍建议写<strong>绝对路径</strong>。</li>
+<li>修改 <code>EnvironmentFile</code> 后需 <code>sudo systemctl restart mistake-book</code> 才会生效。</li>
+</ul></blockquote>
+<h4 id="方式-bnohup-手动运行临时测试">方式 B：nohup 手动运行（临时/测试）<a class="anchor" href="#方式-bnohup-手动运行临时测试" aria-label="链接到本节">#</a></h4>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">cd /home/ubuntu/workplace/mistake-book/backend
+set -a; . /home/ubuntu/.config/mistake-book.env; set +a
+nohup java -jar target/mistake-book-1.0.0.jar &gt; /var/log/mistake-book.log 2&gt;&amp;1 &amp;
+echo $! &gt; /tmp/mistake-book.pid</code></pre></div>
+<h3 id="35-启动自检">3.5 启动自检<a class="anchor" href="#35-启动自检" aria-label="链接到本节">#</a></h3>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash"># 1. 进程/端口
+ss -lntp | grep 9999
+
+# 2. 日志应出现 Started MistakeBookApplication
+grep "Started MistakeBookApplication" /var/log/mistake-book.log
+
+# 3. 未登录访问受保护接口应 401（不是 500/404）
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:9999/api/mistakes      # 期望 401
+
+# 4. 文档关闭时（DOCS_ENABLED=false）应 404
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:9999/doc.html          # 期望 404
+
+# 5. 注册+登录闭环（用一次性用户名）
+curl -s -X POST http://127.0.0.1:9999/api/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"deploy_check","password":"Deploy1234","grade":3,"gender":1}'
+curl -s -X POST http://127.0.0.1:9999/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"deploy_check","password":"Deploy1234"}' | head -c 200</code></pre></div>
+<h3 id="36-升级与重启">3.6 升级与重启<a class="anchor" href="#36-升级与重启" aria-label="链接到本节">#</a></h3>
+<p><strong>后端</strong></p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">cd /home/ubuntu/workplace/mistake-book
+git pull
+cd backend &amp;&amp; mvn clean package -DskipTests
+sudo systemctl restart mistake-book
+sudo systemctl status mistake-book --no-pager</code></pre></div>
+<p><strong>前端</strong>（后端已就绪时单独更新静态资源即可）</p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">cd /home/ubuntu/workplace/mistake-book/frontend
+git pull
+npm ci &amp;&amp; npm run build
+sudo rsync -a --delete dist/ /var/www/mistake-book/</code></pre></div>
+<blockquote class="note"><p>升级前先备份数据库（§10.3）。若本次发布包含表结构变更且 <code>JPA_DDL_AUTO=none/validate</code>，需手工执行 DDL 或临时切回 <code>update</code>。</p></blockquote>
+<h3 id="37-上传目录权限">3.7 上传目录权限<a class="anchor" href="#37-上传目录权限" aria-label="链接到本节">#</a></h3>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">sudo mkdir -p /home/ubuntu/workplace/mistake-book/backend/uploads
+sudo chown -R ubuntu:ubuntu /home/ubuntu/workplace/mistake-book/backend/uploads</code></pre></div>
+<ul>
+<li>后端进程用户（<code>ubuntu</code>）必须对该目录可读写。</li>
+<li>仅允许 <code>JPG/PNG/GIF/WEBP</code> 上传（服务端按文件头校验），单个文件 ≤10MB、单请求 ≤50MB（见 <code>application.yml</code> 的 multipart 配置）。</li>
+<li>目录需纳入备份计划（与数据库同等重要，图片文件与数据库记录是关联的）。</li>
+</ul>
+<hr>
+<h2 id="4-web-前端部署">4. Web 前端部署<a class="anchor" href="#4-web-前端部署" aria-label="链接到本节">#</a></h2>
+<h3 id="41-构建">4.1 构建<a class="anchor" href="#41-构建" aria-label="链接到本节">#</a></h3>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">cd /home/ubuntu/workplace/mistake-book/frontend
+npm ci                # 或 npm install
+npm run build         # 产物在 frontend/dist/</code></pre></div>
+<ul>
+<li>构建机需 Node 18+。构建产物约 1.5MB JS + <code>dist/knowledge/</code> 静态知识库 HTML（在 <code>frontend/public/</code>，会被 Vite 原样复制）。</li>
+<li>前端接口基地址为<strong>相对路径</strong> <code>/api</code>（<code>src/utils/request.ts</code>），所以部署时推荐由同一个 Nginx 站点同时提供 <code>dist/</code> 与 <code>/api</code>、<code>/uploads</code> 反代（<strong>同源部署</strong>，无需配置 CORS）。</li>
+<li>路由使用 <code>BrowserRouter</code>，Nginx 必须配置 <code>try_files ... /index.html</code>（见 §5），否则刷新子路由会 404。</li>
+</ul>
+<h3 id="42-nginx-静态部署推荐与后端同机">4.2 Nginx 静态部署（推荐，与后端同机）<a class="anchor" href="#42-nginx-静态部署推荐与后端同机" aria-label="链接到本节">#</a></h3>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">sudo mkdir -p /var/www/mistake-book
+sudo rsync -a --delete frontend/dist/ /var/www/mistake-book/
+sudo chown -R www-data:www-data /var/www/mistake-book</code></pre></div>
+<p>Nginx 配置见 §5。</p>
+<h3 id="43-vercel-部署备选">4.3 Vercel 部署（备选）<a class="anchor" href="#43-vercel-部署备选" aria-label="链接到本节">#</a></h3>
+<p>仓库内 <code>frontend/vercel.json</code> 当前内容为：</p>
+<div class="code-block" data-lang="json"><div class="code-head"><span class="code-lang">json</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-json">{
+  "rewrites": [
+    { "source": "/api/(.*)",      "destination": "http://68ec515f.r8.cpolar.top/api/$1" },
+    { "source": "/uploads/(.*)",  "destination": "http://68ec515f.r8.cpolar.top/uploads/$1" }
+  ]
+}</code></pre></div>
+<blockquote class="note warn"><p>⚠️ 上述 <code>*.cpolar.top</code> 是<strong>会过期的临时隧道地址</strong>，不可用于生产。使用 Vercel 前必须把 <code>destination</code> 换成稳定的公网 HTTPS 后端域名（例如 <code>https://ty66666.cloud</code>，指向本机 Nginx 或直接后端），否则 API 与图片都会失效。</p></blockquote>
+<p>使用 Vercel 时注意：</p>
+<ol>
+<li>把 <code>destination</code> 中的 cpolar 地址换成<strong>稳定</strong>的公网 HTTPS 域名（当前文件中的 cpolar 临时隧道地址会过期，不可用于生产）。</li>
+<li>若前端域名与后端域名不同源（例如 Vercel 域名 <code>xxx.vercel.app</code> 直连后端），后端必须设置 <code>CORS_ALLOWED_ORIGINS</code> 包含该域名；使用上表 rewrites 同源代理时则不需要。</li>
+<li>Vercel 的 rewrite 只是代理，<strong>后端仍需可从公网访问</strong>；不要依赖会过期的隧道。</li>
+</ol>
+<h3 id="44-静态资源缓存建议">4.4 静态资源缓存建议<a class="anchor" href="#44-静态资源缓存建议" aria-label="链接到本节">#</a></h3>
+<ul>
+<li><code>dist/assets/*</code>（带内容哈希）：<code>Cache-Control: public, max-age=31536000, immutable</code></li>
+<li><code>index.html</code>：<code>Cache-Control: no-cache</code></li>
+<li><code>knowledge/</code> 下的 HTML：可按周缓存，或统一 <code>no-cache</code> 便于内容更新。</li>
+</ul>
+<h3 id="45-本地完整部署开发机-演示环境">4.5 本地完整部署（开发机 / 演示环境）<a class="anchor" href="#45-本地完整部署开发机-演示环境" aria-label="链接到本节">#</a></h3>
+<p>不想装 Nginx 时，用 Vite dev server 的代理即可在本地跑通「前端 → 后端 → MySQL/Redis」全链路（2026-12-20 实测通过）：</p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash"># 1) 准备本地配置（含数据库/Redis 连接，已被 gitignore；模板见 §3.2）
+cp backend/src/main/resources/application-local.yml.example backend/config/application-local.yml
+#    按需填写本地或远程开发库地址（模板默认 localhost）
+
+# 2) 启动后端（必须在 backend/ 目录下执行，才会加载 config/application-local.yml）
+cd backend
+mvn clean package -DskipTests
+java -jar target/mistake-book-1.0.0.jar        # 默认 profile=local，监听 9999
+
+# 3) 启动前端（另一个终端）
+cd frontend
+npm install
+npm run dev                                    # http://localhost:3000，/api 与 /uploads 代理到 127.0.0.1:9999</code></pre></div>
+<ul>
+<li>验证：浏览器打开 <code>http://localhost:3000</code> 能注册/登录并看到错题列表；<code>curl http://localhost:3000/api/mistakes</code> 返回 401 说明代理已通。</li>
+<li>数据库/Redis 可用本机服务，也可指向远程开发库（<code>backend/config/application-local.yml</code> 当前即如此配置）。<strong>完全离线</strong>可在本机用 Docker 起 MySQL/Redis（见 §12 Q8）。</li>
+<li>小程序：用微信开发者工具导入 <code>miniapp/</code>，在「详情 → 本地设置」勾选「不校验合法域名」即可连本机或 HTTP 开发地址（<code>miniapp/app.js</code> 的 <code>baseUrl</code> 需指向可访问的后端地址，如 <code>http://localhost:9999</code> 或局域网 IP）。</li>
+<li>前端依赖安装若报 <code>ENOTFOUND mirrors.tencentyun.com</code>，说明使用的是旧的 <code>package-lock.json</code>（锁文件已改为 <code>registry.npmmirror.com</code>，见 §12 Q9）。</li>
+</ul>
+<hr>
+<h2 id="5-nginx-完整配置示例">5. Nginx 完整配置示例<a class="anchor" href="#5-nginx-完整配置示例" aria-label="链接到本节">#</a></h2>
+<p>文件：<code>/etc/nginx/sites-available/mistake-book.conf</code>（按实际域名与路径修改）</p>
+<div class="code-block" data-lang="nginx"><div class="code-head"><span class="code-lang">nginx</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-nginx"># HTTP → HTTPS 跳转
+server {
+    listen 80;
+    server_name ty66666.cloud www.ty66666.cloud;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name ty66666.cloud www.ty66666.cloud;
+
+    ssl_certificate     /etc/letsencrypt/live/ty66666.cloud/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/ty66666.cloud/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+
+    # 上传大小：与后端 spring.servlet.multipart 对齐（单文件 10MB / 请求 50MB）
+    client_max_body_size 50m;
+
+    # ---------- 前端静态 ----------
+    root /var/www/mistake-book;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    location = /index.html {
+        add_header Cache-Control "no-cache";
+    }
+
+    # ---------- 后端 API ----------
+    location /api/ {
+        proxy_pass http://127.0.0.1:9999;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
+    # ---------- 图片（后端本机磁盘，经后端 /uploads 映射） ----------
+    location /uploads/ {
+        proxy_pass http://127.0.0.1:9999;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        expires 1h;
+    }
+
+    # 可选：若把上传目录直接挂在 Nginx 上，性能更好（需自行确保与后端同目录）：
+    # location /uploads/ {
+    #     alias /home/ubuntu/workplace/mistake-book/backend/uploads/;
+    #     expires 1h;
+    # }
+}</code></pre></div>
+<p>启用：</p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">sudo ln -sf /etc/nginx/sites-available/mistake-book.conf /etc/nginx/sites-enabled/
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx</code></pre></div>
+<blockquote class="note"><p>若 <code>/api</code> 与 <code>/uploads</code> 由同一域名提供，前端与后端<strong>同源</strong>，无需额外 CORS 配置；<code>CORS_ALLOWED_ORIGINS</code> 仍建议保留为 <code>https://ty66666.cloud</code> 以防其它入口。</p></blockquote>
+<hr>
+<h2 id="6-https-证书">6. HTTPS 证书<a class="anchor" href="#6-https-证书" aria-label="链接到本节">#</a></h2>
+<p>Let's Encrypt（certbot）示例：</p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d ty66666.cloud -d www.ty66666.cloud
+# 自动续期由 certbot timer 负责，验证：
+sudo systemctl status certbot.timer
+sudo certbot renew --dry-run</code></pre></div>
+<ul>
+<li>微信小程序要求请求域名为 <strong>HTTPS + 已备案域名</strong>，不能用 IP 或 HTTP（见 §7）。</li>
+<li>证书到期前 certbot 自动续期并 reload Nginx；若使用其它证书，请把 §5 的证书路径对上。</li>
+</ul>
+<hr>
+<h2 id="7-微信小程序发布">7. 微信小程序发布<a class="anchor" href="#7-微信小程序发布" aria-label="链接到本节">#</a></h2>
+<ol>
+<li><strong>配置服务器域名</strong>：登录<a href="https://mp.weixin.qq.com/" target="_blank" rel="noopener noreferrer">微信公众平台</a> → 开发管理 → 开发设置 → 服务器域名：<ul>
+<li><code>request 合法域名</code>：<code>https://ty66666.cloud</code>（与 <code>miniapp/app.js</code> 中的 <code>baseUrl</code> 一致）</li>
+<li><code>uploadFile 合法域名</code>：同上</li>
+<li><code>downloadFile 合法域名</code>：同上（图片预览用）</li>
+<li>要求：HTTPS、已 ICP 备案、不带端口、无 IP。</li>
+</ul></li>
+<li><strong>修改 <code>miniapp/app.js</code> 的 <code>baseUrl</code></strong>：当前仓库中为开发地址 <code>http://122.51.45.199:3000</code>（Vite 开发服，真机无法访问）。上线前改为 <code>https://ty66666.cloud</code>。</li>
+<li><strong>配置 AppID</strong>：<code>miniapp/project.config.json</code> 的 <code>appid</code> 当前为 <code>wx4ca0e36267ddd509</code>，请确认为你的正式小程序 AppID；<code>project.private.config.json</code>（含本机私有设置）已在 <code>.gitignore</code> 中，不会入库。</li>
+<li><strong>开发者工具</strong>：导入 <code>miniapp/</code> 目录 → 检查「详情 → 本地设置」中「不校验合法域名」仅在开发时勾选，真机预览/提交前应关闭 <code>urlCheck</code> 并确认域名已配置。</li>
+<li><strong>上传与提交审核</strong>：开发者工具「上传」→ 微信公众平台「版本管理」→ 提交审核 → 发布。审核期间确保后端 <code>https://ty66666.cloud</code> 可公网访问且证书有效。</li>
+<li><strong>登录态</strong>：小程序 Token 存本地存储，后端侧 <code>token:&lt;userId&gt;</code> 在 Redis 中 7 天，退出登录会调用 <code>/api/auth/logout</code> 使 Token 立即失效。</li>
+</ol>
+<hr>
+<h2 id="8-上线检查清单">8. 上线检查清单<a class="anchor" href="#8-上线检查清单" aria-label="链接到本节">#</a></h2>
+<p>发布前逐项确认（✅ 表示必须满足）：</p>
+<p><strong>安全</strong></p>
+<ul class="task-list">
+<li class="task"><input type="checkbox" disabled><span>✅ <code>JWT_SECRET</code> 为 ≥32 字符随机串，未使用默认值/仓库内历史值</span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ <code>MYSQL_PASSWORD</code>、<code>REDIS_PASSWORD</code> 为强密码；MySQL/Redis/Mongo 端口<strong>不对公网开放</strong>（安全组/防火墙）</span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ 环境变量文件权限 <code>600</code>，不在仓库、不在日志中打印</span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ <code>DOCS_ENABLED=false</code>（接口文档已关闭，访问 <code>/doc.html</code> 返回 404）</span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ 历史泄露过的旧密钥（MySQL root 密码、Redis 密码、JWT secret）已全部轮换</span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ <code>CORS_ALLOWED_ORIGINS</code> 仅包含实际前端域名（同源部署时至少保留自身域名）</span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ <code>JPA_DDL_AUTO</code> 稳定后设为 <code>validate</code>/<code>none</code></span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ <code>JPA_SHOW_SQL=false</code>、<code>LOG_LEVEL=INFO</code></span></li>
+</ul>
+<p><strong>功能</strong></p>
+<ul class="task-list">
+<li class="task"><input type="checkbox" disabled><span>✅ 前端可访问，刷新 <code>/dashboard</code> 等子路由不 404（<code>try_files</code> 生效）</span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ 注册/登录闭环通过（§3.5 第 5 步）</span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ 上传图片后返回的 <code>/uploads/xxx</code> 可正常加载（Nginx 反代 <code>/uploads/</code> 生效）</span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ 未登录访问 <code>/api/mistakes</code> 返回 401</span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ CORS 预检：允许来源返回 <code>Access-Control-Allow-Origin</code>，非法来源返回 403</span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ 学习概览统计数字正确（依赖 <code>/api/mistakes/stats</code>）</span></li>
+</ul>
+<p><strong>运维</strong></p>
+<ul class="task-list">
+<li class="task"><input type="checkbox" disabled><span>✅ systemd 服务开机自启、异常自动重启（<code>Restart=always</code>）</span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ 日志可查看：<code>/var/log/mistake-book.log</code>、<code>/var/log/mistake-book.error.log</code></span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ 数据库与 <code>uploads/</code> 已纳入备份，且<strong>做过一次恢复演练</strong></span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ 证书自动续期生效（<code>certbot renew --dry-run</code>）</span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ 回滚用旧 jar/旧 <code>dist</code> 已保留（§11）</span></li>
+</ul>
+<p><strong>小程序</strong></p>
+<ul class="task-list">
+<li class="task"><input type="checkbox" disabled><span>✅ <code>baseUrl</code> 为 <code>https://ty66666.cloud</code>，服务器域名已在公众平台配置</span></li>
+<li class="task"><input type="checkbox" disabled><span>✅ 真机预览验证登录、错题 CRUD、图片上传/预览、状态切换</span></li>
+</ul>
+<hr>
+<h2 id="9-同仓库其他服务简述">9. 同仓库其他服务（简述）<a class="anchor" href="#9-同仓库其他服务简述" aria-label="链接到本节">#</a></h2>
+<p>以下子系统与错题本主服务相互独立，部署方式各异，详细步骤见各自目录：</p>
+<div class="table-wrap"><table><thead><tr><th>目录</th><th>技术栈</th><th>端口</th><th>部署方式</th></tr></thead><tbody><tr><td><code>agent-service/</code></td><td>Python FastAPI</td><td>8000</td><td><code>deploy-code-assistant.sh</code> 启动 + Nginx</td></tr><tr><td><code>knowledge-base/</code></td><td>Python FastAPI + ChromaDB</td><td>8001</td><td>systemd <code>knowledge-base/knowledge-base.service</code>，Nginx <code>/kb-api/</code></td></tr><tr><td><code>customer-service/</code></td><td>Python FastAPI + 前端</td><td>—</td><td>见 <code>docs/ai-customer-service-*.md</code></td></tr><tr><td><code>video-generator/</code></td><td>Python FastAPI + 前端</td><td>8430</td><td>systemd <code>video-generator/deploy/video-generator.service</code></td></tr><tr><td><code>code-assistant/</code></td><td>Vite 前端</td><td>—</td><td><code>deploy-code-assistant.sh</code> 构建后复制到 <code>/var/www/code-assistant/</code></td></tr></tbody></table></div>
+<blockquote class="note"><p>注意：这些服务的 <code>.env</code>/密钥同样不入库；<code>deploy-code-assistant.sh</code> 中使用路径 <code>/home/ubuntu/workplace/mistake-book/...</code>，与主服务部署路径保持一致。</p></blockquote>
+<hr>
+<h2 id="10-运维与排障">10. 运维与排障<a class="anchor" href="#10-运维与排障" aria-label="链接到本节">#</a></h2>
+<h3 id="101-日志">10.1 日志<a class="anchor" href="#101-日志" aria-label="链接到本节">#</a></h3>
+<div class="table-wrap"><table><thead><tr><th>日志</th><th>位置</th><th>说明</th></tr></thead><tbody><tr><td>应用日志</td><td><code>/var/log/mistake-book.log</code>（systemd）或 <code>./logs/mistake-book.log</code>（默认配置）</td><td>Spring Boot 应用日志</td></tr><tr><td>错误日志</td><td><code>/var/log/mistake-book.error.log</code></td><td>systemd 捕获的 stderr</td></tr><tr><td>Nginx</td><td><code>/var/log/nginx/access.log</code>、<code>error.log</code></td><td>反代与静态访问</td></tr><tr><td>数据库</td><td><code>/var/log/mysql/error.log</code></td><td>MySQL</td></tr></tbody></table></div>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">journalctl -u mistake-book -n 200 --no-pager
+tail -f /var/log/mistake-book.log /var/log/mistake-book.error.log</code></pre></div>
+<h3 id="102-重启-停止">10.2 重启 / 停止<a class="anchor" href="#102-重启-停止" aria-label="链接到本节">#</a></h3>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">sudo systemctl restart mistake-book
+sudo systemctl stop mistake-book
+sudo systemctl start mistake-book</code></pre></div>
+<h3 id="103-备份与恢复">10.3 备份与恢复<a class="anchor" href="#103-备份与恢复" aria-label="链接到本节">#</a></h3>
+<p><strong>MySQL</strong></p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">sudo mkdir -p /backup
+# 备份（建议 crontab 每日 3:00）
+mysqldump -u mistakebook -p'&lt;密码&gt;' --single-transaction --routines --triggers mistakebook \
+  | gzip &gt; /backup/mistakebook-$(date +%F).sql.gz
+
+# 恢复
+gunzip &lt; /backup/mistakebook-2026-12-19.sql.gz | mysql -u mistakebook -p'&lt;密码&gt;' mistakebook</code></pre></div>
+<p><strong>上传目录</strong></p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash"># 备份（路径与 UPLOAD_DIR 保持一致，上例为 backend/uploads）
+tar czf /backup/uploads-$(date +%F).tar.gz -C /home/ubuntu/workplace/mistake-book/backend uploads
+# 恢复
+tar xzf /backup/uploads-2026-12-19.tar.gz -C /home/ubuntu/workplace/mistake-book/backend</code></pre></div>
+<p><strong>定时任务示例</strong>（<code>crontab -e</code>，密码建议写入 <code>~/.my.cnf</code> 的 <code>[client]</code> 段避免命令行暴露）：</p>
+<div class="code-block" data-lang="cron"><div class="code-head"><span class="code-lang">cron</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-cron">0 3 * * * mysqldump --single-transaction --routines --triggers mistakebook | gzip &gt; /backup/mistakebook-$(date +\%F).sql.gz
+30 3 * * * tar czf /backup/uploads-$(date +\%F).tar.gz -C /home/ubuntu/workplace/mistake-book/backend uploads</code></pre></div>
+<p><strong>Redis</strong>：Token/限流/疑难点均可再生，可不做持久化备份；但如果希望保留知识疑难点，可开启 AOF/RDB。</p>
+<h3 id="104-一键自检脚本建议每月跑一次">10.4 一键自检脚本（建议每月跑一次）<a class="anchor" href="#104-一键自检脚本建议每月跑一次" aria-label="链接到本节">#</a></h3>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">BASE=https://ty66666.cloud
+echo "api 401  : $(curl -s -o /dev/null -w '%{http_code}' $BASE/api/mistakes)"
+echo "docs 404 : $(curl -s -o /dev/null -w '%{http_code}' $BASE/doc.html)"
+echo "index 200: $(curl -s -o /dev/null -w '%{http_code}' $BASE/)"
+echo "title    : $(curl -s $BASE/ | grep -o '&lt;title&gt;[^&lt;]*' )"
+echo "kb静态   : $(curl -s -o /dev/null -w '%{http_code}' $BASE/knowledge/grade1-up/chinese.html)"</code></pre></div>
+<p>期望：<code>api 401</code>、<code>docs 404</code>、<code>index 200</code>、<code>title 错题本 - 学生智能学习助手</code>。</p>
+<h3 id="105-常见排障">10.5 常见排障<a class="anchor" href="#105-常见排障" aria-label="链接到本节">#</a></h3>
+<div class="table-wrap"><table><thead><tr><th>现象</th><th>排查</th></tr></thead><tbody><tr><td>启动报 <code>Port 9999 already in use</code></td><td><code>ss -lntp | grep 9999</code> 找占用进程，或改 <code>SERVER_PORT</code></td></tr><tr><td>启动报 Hikari <code>Connection is not available ... 30s</code></td><td>MySQL 地址/端口/密码/安全组；首次冷启动连接池超时属正常，重试即好（若持续则查 <code>MYSQL_*</code>）</td></tr><tr><td><code>Access denied for user</code></td><td><code>MYSQL_USERNAME/MYSQL_PASSWORD</code> 与 MySQL 用户不一致</td></tr><tr><td>登录返回 500</td><td>多为 Redis 不可达；查 <code>REDIS_HOST/PORT/PASSWORD</code> 与 Redis 日志</td></tr><tr><td>图片上传 400「仅支持 JPG/PNG/GIF/WEBP」</td><td>文件头校验未通过（改扩展名/伪造文件会被拒），属于预期</td></tr><tr><td>图片在页面上 404</td><td>Nginx 未配 <code>/uploads/</code> 反代，或 <code>UPLOAD_DIR</code> 与 Nginx 配置路径不一致</td></tr><tr><td>刷新子路由 404</td><td>Nginx 缺少 <code>try_files $uri $uri/ /index.html;</code></td></tr><tr><td>浏览器报 CORS 错误</td><td><code>CORS_ALLOWED_ORIGINS</code> 未包含前端来源；同源部署可避免</td></tr><tr><td>登录被锁 429「密码错误次数过多」</td><td>触发登录限流（5 次/10 分钟）；等待 10 分钟或删除 Redis <code>login:fail:&lt;username&gt;</code></td></tr><tr><td><code>/doc.html</code> 返回 404</td><td>预期行为（<code>DOCS_ENABLED=false</code>）；临时测试可设 <code>DOCS_ENABLED=true</code> 重启</td></tr><tr><td>修改了 <code>application-local.yml</code> 不生效</td><td>该文件仅在 <code>local</code> profile 且位于 <code>backend/config/</code> 时读取；生产用环境变量</td></tr><tr><td>启动时 Mongo 连接告警</td><td>未部署 Mongo 属正常，不影响启动；可忽略或按 §2.3 排除自动配置</td></tr></tbody></table></div>
+<hr>
+<h2 id="11-回滚方案">11. 回滚方案<a class="anchor" href="#11-回滚方案" aria-label="链接到本节">#</a></h2>
+<p>发布前保留以下三样即可随时回滚（在项目根目录 <code>/home/ubuntu/workplace/mistake-book</code> 下执行）：</p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">TS=$(date +%Y%m%d%H%M)
+# 1) 旧后端 jar
+cp backend/target/mistake-book-1.0.0.jar /backup/mistake-book-1.0.0.jar.$TS
+# 2) 旧前端 dist
+tar czf /backup/frontend-dist-$TS.tar.gz -C frontend dist
+# 3) 发布前数据库快照
+mysqldump -u mistakebook -p'&lt;密码&gt;' --single-transaction mistakebook | gzip &gt; /backup/mistakebook-pre-release.sql.gz</code></pre></div>
+<p>回滚步骤（把 <code>&lt;时间戳&gt;</code> 换成上面备份时的 <code>$TS</code>）：</p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">cd /home/ubuntu/workplace/mistake-book
+sudo systemctl stop mistake-book
+cp /backup/mistake-book-1.0.0.jar.&lt;时间戳&gt; backend/target/mistake-book-1.0.0.jar
+sudo systemctl start mistake-book
+# 前端
+mkdir -p /tmp/fe-rollback &amp;&amp; tar xzf /backup/frontend-dist-&lt;时间戳&gt;.tar.gz -C /tmp/fe-rollback
+sudo rsync -a --delete /tmp/fe-rollback/dist/ /var/www/mistake-book/
+# 如涉及表结构变更导致不兼容，按需恢复数据库快照
+gunzip &lt; /backup/mistakebook-pre-release.sql.gz | mysql -u mistakebook -p'&lt;密码&gt;' mistakebook</code></pre></div>
+<blockquote class="note"><p>回滚数据库会丢失发布后新写入的数据，仅在结构不兼容时使用。</p></blockquote>
+<hr>
+<h2 id="12-常见问题-faq">12. 常见问题 FAQ<a class="anchor" href="#12-常见问题-faq" aria-label="链接到本节">#</a></h2>
+<p><strong>Q1：本地开发怎么启动？</strong></p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash"># 后端：复制模板并按需填本地库密码（已 gitignore）
+cp backend/src/main/resources/application-local.yml.example backend/config/application-local.yml
+cd backend &amp;&amp; mvn spring-boot:run            # 默认 profile=local，读取 backend/config/application-local.yml
+# 注意：必须在 backend/ 目录下启动；否则 Spring Boot 找不到 ./config/application-local.yml
+# 也可用 --spring.config.additional-location=file:/绝对路径/application-local.yml 指定
+
+# 前端
+cd frontend &amp;&amp; npm install &amp;&amp; npm run dev     # http://localhost:3000，/api 代理到 127.0.0.1:9999</code></pre></div>
+<p>完整的本地全链路部署（含验证步骤）见 §4.5。</p>
+<p><strong>Q2：生产能不能继续用 <code>application.yml</code> 里写死的连接串？</strong><br>不能。仓库及 git 历史中曾出现过的明文密钥必须视为已泄露：先轮换 MySQL/Redis 密码和 JWT secret，再只通过环境变量下发。</p>
+<p><strong>Q3：为什么 <code>SPRING_PROFILES_ACTIVE</code> 默认是 <code>local</code>？</strong><br>为本地开发零配置；生产环境不创建 <code>backend/config/application-local.yml</code> 时它等价于「无额外配置」，此时环境变量就是全部配置来源。仍建议显式设置 <code>SPRING_PROFILES_ACTIVE=prod</code> 以表明意图。</p>
+<p><strong>Q4：升级后旧用户的登录态会失效吗？</strong><br>同一次部署未更改 <code>JWT_SECRET</code> 不会；若轮换了 <code>JWT_SECRET</code>，所有 Token 立即失效，用户需要重新登录。<strong>Token 有效还依赖 Redis</strong>：Redis 数据丢失也会导致全部登录态失效。</p>
+<p><strong>Q5：如何临时打开接口文档？</strong><br>设置 <code>DOCS_ENABLED=true</code> 并重启后端；验证 <code>https://&lt;域名&gt;/doc.html</code> 可打开（接口本身仍需登录，文档页可访问）。<strong>用完请改回 <code>false</code></strong>。</p>
+<p><strong>Q6：上传的图片怎么从旧服务器迁移到新服务器？</strong><br>同时迁移 <code>MYSQL</code> 数据与 <code>UPLOAD_DIR</code> 目录（图片 URL 是 <code>/uploads/&lt;文件名&gt;</code>，数据库里只存相对路径），两者缺一不可。</p>
+<p><strong>Q7：服务器上需要装 MongoDB 吗？</strong><br>当前业务不需要（仅遗留 StudyLog 代码引用），可不部署；启动时会有连接失败告警（实测不影响启动，<code>/api/mistakes</code> 仍正常返回 401）。</p>
+<p><strong>Q8：完全离线本地部署怎么起 MySQL/Redis？</strong><br>本机已装 Docker 时可直接用容器（数据卷持久化）：</p>
+<div class="code-block" data-lang="bash"><div class="code-head"><span class="code-lang">bash</span><button class="copy-btn" type="button" aria-label="复制代码">复制</button></div><pre><code class="language-bash">docker run -d --name mb-mysql -p 3306:3306 \
+  -e MYSQL_ROOT_PASSWORD=localpass -e MYSQL_DATABASE=mistakebook \
+  --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci \
+  -v mb-mysql-data:/var/lib/mysql mysql:8.0
+
+docker run -d --name mb-redis -p 6379:6379 -v mb-redis-data:/data redis:7</code></pre></div>
+<p>然后把 <code>backend/config/application-local.yml</code> 中的 <code>spring.datasource</code> 与 <code>spring.data.redis</code> 指向 <code>127.0.0.1</code>（Redis 无密码时留空 <code>password:</code>）。</p>
+<p><strong>Q9：<code>npm ci</code> / <code>npm install</code> 报 <code>ENOTFOUND mirrors.tencentyun.com</code> 怎么办？</strong><br>旧版 <code>frontend/package-lock.json</code> 的 <code>resolved</code> 地址指向腾讯云内网镜像，外部机器无法解析。现已把锁文件中的地址统一改为 <code>https://registry.npmmirror.com</code>；如果拉到的是旧锁文件，可执行<br><code>sed -i 's#http://mirrors.tencentyun.com/npm/#https://registry.npmmirror.com/#g' frontend/package-lock.json</code> 后重试，或临时 <code>npm install --registry=https://registry.npmmirror.com</code>。</p>
+<hr>
+<p><em>文档生成日期：2026-12-19（2026-12-20 复核修订）。与代码不一致时以代码（<code>application.yml</code> 与各端配置）为准，并在本文档同步更新。</em></p>
+    </article>
+  </main>
+</div>
+<button id="back-to-top" type="button" aria-label="回到顶部">↑</button>
+<script>
+(function () {
+  // 复制代码
+  document.querySelectorAll('.copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.closest('.code-block').querySelector('pre code');
+      var text = code ? code.innerText : '';
+      var done = function (ok) {
+        btn.textContent = ok ? '已复制' : '复制失败';
+        setTimeout(function () { btn.textContent = '复制'; }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta); done(ok);
+      }
+    });
+  });
+
+  // 侧边栏高亮当前章节
+  var links = Array.prototype.slice.call(document.querySelectorAll('.sidebar a[href^="#"]'));
+  var map = {};
+  links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+  var headings = Array.prototype.slice.call(document.querySelectorAll('article h2[id], article h3[id]'));
+  if ('IntersectionObserver' in window && headings.length) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (l) { l.classList.remove('active'); });
+        var a = map[e.target.id];
+        if (a) a.classList.add('active');
+      });
+    }, { rootMargin: '-8% 0px -78% 0px' });
+    headings.forEach(function (h) { io.observe(h); });
+  }
+
+  // 回到顶部
+  var topBtn = document.getElementById('back-to-top');
+  if (topBtn) {
+    window.addEventListener('scroll', function () {
+      topBtn.classList.toggle('show', window.scrollY > 600);
+    }, { passive: true });
+    topBtn.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+})();
+</script>
+</body>
+</html>

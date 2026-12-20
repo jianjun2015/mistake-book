@@ -3,6 +3,7 @@
 > 适用版本：v1.0.0（2026-12）
 > 覆盖范围：后端 `backend/`（Spring Boot）、Web 前端 `frontend/`（Vite + React）、微信小程序 `miniapp/`
 > 同仓库内的 `agent-service/`、`knowledge-base/`、`customer-service/`、`video-generator/`、`code-assistant/` 为独立子系统，本文仅在「第 9 节 同仓库其他服务」简述，不展开。
+> HTML 版本：`docs/DEPLOYMENT.html`（由 `scripts/build_deploy_doc.py` 自动生成；**修改本文后请运行 `python3 scripts/build_deploy_doc.py` 同步更新 HTML**）
 
 ---
 
@@ -49,8 +50,8 @@
 要点：
 
 - **后端只暴露一个端口 9999**，由 Nginx 统一反代；后端本身不需要对公网开放 9999。
-- **图片存储在后端本机磁盘**（`UPLOAD_DIR`，默认 `backend/uploads`），Nginx 必须同时反代 `/uploads/`，否则线上图片 404。
-- **接口文档默认关闭**：`DOCS_ENABLED=false`（默认）时 `/doc.html`、`/v3/api-docs`、`/webjars/**` 均返回 404；测试环境如需打开，设 `DOCS_ENABLED=true`。
+- **图片存储在后端本机磁盘**（`UPLOAD_DIR`，默认 `backend/uploads`），访问路径为 `/uploads/<文件名>`。后端自身通过 `ResourceConfig` 将 `/uploads/**` 映射到磁盘，Nginx 必须同时反代 `/uploads/`，否则线上图片 404。
+- **接口文档默认关闭**：`DOCS_ENABLED=false`（默认）时 `/doc.html`、`/v3/api-docs`、`/swagger-ui/**`、`/webjars/**` 均返回 404；测试环境如需打开，设 `DOCS_ENABLED=true`。
 - **CORS 白名单**：默认只允许 `http://localhost:5173,http://localhost:3000`。若前端与后端**不同源**（例如前端放 Vercel、后端在独立域名），必须把前端域名加入 `CORS_ALLOWED_ORIGINS`；同源部署（Nginx 统一反代，推荐）则无需配置。
 - **单用户单会话**：登录 Token 存 Redis，过期时间与 JWT 一致（默认 7 天）；同一账号再次登录会使旧 Token 失效。
 - **状态存储**：MySQL 存业务数据，Redis 存登录 Token、登录失败计数、知识疑难点；MongoDB 目前没有业务使用，可不部署（见 §2 说明）。
@@ -59,7 +60,32 @@
 
 ## 2. 环境要求与依赖服务
 
-### 2.1 构建/运行环境
+### 2.1 依赖安装（Ubuntu 全新服务器示例）
+
+```bash
+sudo apt update
+# Nginx、MySQL、Redis
+sudo apt install -y nginx mysql-server redis-server
+
+# JDK 23（Adoptium/Temurin 官方 apt 源示例；也可用系统包或 SDKMAN）
+wget -qO - https://packages.adoptium.net/artifactory/api/gpg/key/public | sudo gpg --dearmor -o /usr/share/keyrings/adoptium.gpg
+echo "deb [signed-by=/usr/share/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb $(awk -F= '/^VERSION_CODENAME/{print $2}' /etc/os-release) main" | sudo tee /etc/apt/sources.list.d/adoptium.list
+sudo apt update && sudo apt install -y temurin-23-jdk
+
+# Node.js 18+（Ubuntu 24.04 自带 nodejs 18；如需新版可用 NodeSource）
+sudo apt install -y nodejs npm
+
+# Maven（仅构建机需要）
+sudo apt install -y maven
+
+# 防火墙：只放行 80/443，数据库端口不要对公网开放
+sudo ufw allow 80,443/tcp
+sudo ufw enable
+```
+
+> 云服务器还需在**安全组**中放行 80/443，且**不要**放行 3306/6379/27017/9999。
+
+### 2.2 构建/运行环境
 
 | 组件 | 版本要求 | 说明 |
 |---|---|---|
@@ -72,7 +98,7 @@
 
 > 服务器为 Ubuntu（与仓库内既有 systemd 样例 `User=ubuntu`、`/home/ubuntu/workplace/mistake-book` 一致）。
 
-### 2.2 关于 MongoDB
+### 2.3 关于 MongoDB
 
 - `backend/pom.xml` 仍引入 `spring-boot-starter-data-mongodb`，启动时会尝试连接 `MONGODB_URI`（默认 `mongodb://127.0.0.1:27017/mistakebook`）。
 - 现有业务代码只有 `StudyLog` 实体/Repository 使用 Mongo，**无业务接口依赖**。
@@ -80,7 +106,7 @@
   - 不部署 Mongo：启动日志会打印连接失败告警，**不影响启动和业务**，但建议在 `application.yml` 中把 `spring.autoconfigure.exclude` 加入 `MongoAutoConfiguration`（或在环境变量里指向一个不可达地址并接受告警）。
   - 部署 Mongo：保留默认配置即可，无额外初始化。
 
-### 2.3 数据库初始化
+### 2.4 数据库初始化
 
 仓库**没有** SQL 初始化脚本，表结构由 JPA 自动创建（`JPA_DDL_AUTO` 默认 `update`，即启动时按实体补齐表/字段）。
 
@@ -96,19 +122,19 @@ FLUSH PRIVILEGES;
 > 首次启动后 JPA 会建表：`t_user`、`t_mistake`、`t_mistake_image`（含新字段 `user_id`）等。
 > **生产建议**：首次成功后把 `JPA_DDL_AUTO` 改为 `validate` 或 `none`，避免结构性变更由 Hibernate 自动执行。
 
-### 2.4 Redis
+### 2.5 Redis
 
 ```bash
 # 仅作为数据服务使用，建议开启密码并只监听内网
-dnf/apt install redis-server
+sudo apt install -y redis-server      # Ubuntu / Debian
 # /etc/redis/redis.conf
 #   bind 127.0.0.1
 #   requirepass <强密码>
 ```
 
-Redis 中会用到：`token:<userId>`、`login:fail:<username>`、`knowledge:doubt:<userId>:...`，以及知识疑难点（365 天过期）。
+Redis 中会用到：`token:<userId>`、`login:fail:<username>`、`knowledge:doubt:<userId>:...`，以及知识疑难点（365 天过期）。默认使用 DB 0，可通过 `REDIS_DATABASE` 调整。
 
-### 2.5 网络与端口
+### 2.6 网络与端口
 
 | 端口 | 服务 | 暴露范围 |
 |---|---|---|
@@ -135,6 +161,7 @@ Redis 中会用到：`token:<userId>`、`login:fail:<username>`、`knowledge:dou
 | `MYSQL_PASSWORD` | **是** | 空 | 明文密码，部署脚本权限需 `600` |
 | `REDIS_HOST` / `REDIS_PORT` | 是 | `127.0.0.1` / `6379` | |
 | `REDIS_PASSWORD` | 视服务端 | 空 | 按 Redis 配置填写 |
+| `REDIS_DATABASE` | 否 | `0` | Redis DB 编号 |
 | `MONGODB_URI` | 否 | `mongodb://127.0.0.1:27017/mistakebook` | 未部署 Mongo 可忽略 |
 | `SERVER_PORT` | 否 | `9999` | |
 | `JWT_SECRET` | **是** | 开发默认值 | 生产必须替换，**≥32 字符随机串** |
@@ -142,7 +169,7 @@ Redis 中会用到：`token:<userId>`、`login:fail:<username>`、`knowledge:dou
 | `SPRING_PROFILES_ACTIVE` | 否 | `local` | 生产可设 `prod`；`local` 会尝试读 `backend/config/application-local.yml`（生产机上不存在该文件即可，见 §3.2） |
 | `CORS_ALLOWED_ORIGINS` | 视部署方式 | `http://localhost:5173,http://localhost:3000` | 同源部署可不改；跨域部署填前端域名，逗号分隔 |
 | `DOCS_ENABLED` | 否 | `false` | 生产保持 `false`；测试环境可 `true` |
-| `UPLOAD_DIR` | 否 | `./uploads` | 建议绝对路径，如 `/home/ubuntu/mistake-book/uploads` |
+| `UPLOAD_DIR` | 否 | `./uploads` | 建议绝对路径，如 `/home/ubuntu/workplace/mistake-book/backend/uploads` |
 | `JPA_DDL_AUTO` | 否 | `update` | 首次启动用它建表；稳定后改 `validate` |
 | `JPA_SHOW_SQL` | 否 | `false` | |
 | `LOG_LEVEL` | 否 | `INFO` | 生产不建议 `DEBUG` |
@@ -152,6 +179,8 @@ Redis 中会用到：`token:<userId>`、`login:fail:<username>`、`knowledge:dou
 ```bash
 openssl rand -base64 48 | tr -d '\n'
 ```
+
+> 可选：Spring Boot 内置属性 `SERVER_ADDRESS=127.0.0.1`（环境变量）可让后端只监听本机，配合 Nginx 反代进一步避免 9999 暴露到公网（无需修改 `application.yml`）。
 
 ### 3.2 关于 `application-local.yml` 与 profile
 
@@ -235,7 +264,9 @@ sudo systemctl status mistake-book
 journalctl -u mistake-book -f        # 或 tail -f /var/log/mistake-book.log
 ```
 
-> 注意：`ExecStart` 的 jar 路径需与你实际放置 jar 的路径一致（上例为 `backend/target/` 下的构建产物）；`WorkingDirectory` 是相对路径基准，所以 `UPLOAD_DIR` 仍建议写**绝对路径**。
+> 注意：
+> - `ExecStart` 的 jar 路径需与你实际放置 jar 的路径一致（上例为 `backend/target/` 下的构建产物）；`WorkingDirectory` 是相对路径基准，所以 `UPLOAD_DIR` 仍建议写**绝对路径**。
+> - 修改 `EnvironmentFile` 后需 `sudo systemctl restart mistake-book` 才会生效。
 
 #### 方式 B：nohup 手动运行（临时/测试）
 
@@ -272,12 +303,23 @@ curl -s -X POST http://127.0.0.1:9999/api/auth/login \
 
 ### 3.6 升级与重启
 
+**后端**
+
 ```bash
 cd /home/ubuntu/workplace/mistake-book
 git pull
 cd backend && mvn clean package -DskipTests
 sudo systemctl restart mistake-book
 sudo systemctl status mistake-book --no-pager
+```
+
+**前端**（后端已就绪时单独更新静态资源即可）
+
+```bash
+cd /home/ubuntu/workplace/mistake-book/frontend
+git pull
+npm ci && npm run build
+sudo rsync -a --delete dist/ /var/www/mistake-book/
 ```
 
 > 升级前先备份数据库（§10.3）。若本次发布包含表结构变更且 `JPA_DDL_AUTO=none/validate`，需手工执行 DDL 或临时切回 `update`。
@@ -321,20 +363,22 @@ Nginx 配置见 §5。
 
 ### 4.3 Vercel 部署（备选）
 
-仓库内 `frontend/vercel.json` 当前为：
+仓库内 `frontend/vercel.json` 当前内容为：
 
 ```json
 {
   "rewrites": [
-    { "source": "/api/(.*)",      "destination": "http://<后端公网地址>/api/$1" },
-    { "source": "/uploads/(.*)",  "destination": "http://<后端公网地址>/uploads/$1" }
+    { "source": "/api/(.*)",      "destination": "http://68ec515f.r8.cpolar.top/api/$1" },
+    { "source": "/uploads/(.*)",  "destination": "http://68ec515f.r8.cpolar.top/uploads/$1" }
   ]
 }
 ```
 
+> ⚠️ 上述 `*.cpolar.top` 是**会过期的临时隧道地址**，不可用于生产。使用 Vercel 前必须把 `destination` 换成稳定的公网 HTTPS 后端域名（例如 `https://ty66666.cloud`，指向本机 Nginx 或直接后端），否则 API 与图片都会失效。
+
 使用 Vercel 时注意：
 
-1. 把 `<后端公网地址>` 换成**稳定**的公网 HTTPS 域名（当前文件中的 cpolar 临时隧道地址会过期，不可用于生产）。
+1. 把 `destination` 中的 cpolar 地址换成**稳定**的公网 HTTPS 域名（当前文件中的 cpolar 临时隧道地址会过期，不可用于生产）。
 2. 若前端域名与后端域名不同源（例如 Vercel 域名 `xxx.vercel.app` 直连后端），后端必须设置 `CORS_ALLOWED_ORIGINS` 包含该域名；使用上表 rewrites 同源代理时则不需要。
 3. Vercel 的 rewrite 只是代理，**后端仍需可从公网访问**；不要依赖会过期的隧道。
 
@@ -343,6 +387,31 @@ Nginx 配置见 §5。
 - `dist/assets/*`（带内容哈希）：`Cache-Control: public, max-age=31536000, immutable`
 - `index.html`：`Cache-Control: no-cache`
 - `knowledge/` 下的 HTML：可按周缓存，或统一 `no-cache` 便于内容更新。
+
+### 4.5 本地完整部署（开发机 / 演示环境）
+
+不想装 Nginx 时，用 Vite dev server 的代理即可在本地跑通「前端 → 后端 → MySQL/Redis」全链路（2026-12-20 实测通过）：
+
+```bash
+# 1) 准备本地配置（含数据库/Redis 连接，已被 gitignore；模板见 §3.2）
+cp backend/src/main/resources/application-local.yml.example backend/config/application-local.yml
+#    按需填写本地或远程开发库地址（模板默认 localhost）
+
+# 2) 启动后端（必须在 backend/ 目录下执行，才会加载 config/application-local.yml）
+cd backend
+mvn clean package -DskipTests
+java -jar target/mistake-book-1.0.0.jar        # 默认 profile=local，监听 9999
+
+# 3) 启动前端（另一个终端）
+cd frontend
+npm install
+npm run dev                                    # http://localhost:3000，/api 与 /uploads 代理到 127.0.0.1:9999
+```
+
+- 验证：浏览器打开 `http://localhost:3000` 能注册/登录并看到错题列表；`curl http://localhost:3000/api/mistakes` 返回 401 说明代理已通。
+- 数据库/Redis 可用本机服务，也可指向远程开发库（`backend/config/application-local.yml` 当前即如此配置）。**完全离线**可在本机用 Docker 起 MySQL/Redis（见 §12 Q8）。
+- 小程序：用微信开发者工具导入 `miniapp/`，在「详情 → 本地设置」勾选「不校验合法域名」即可连本机或 HTTP 开发地址（`miniapp/app.js` 的 `baseUrl` 需指向可访问的后端地址，如 `http://localhost:9999` 或局域网 IP）。
+- 前端依赖安装若报 `ENOTFOUND mirrors.tencentyun.com`，说明使用的是旧的 `package-lock.json`（锁文件已改为 `registry.npmmirror.com`，见 §12 Q9）。
 
 ---
 
@@ -410,7 +479,7 @@ server {
 
     # 可选：若把上传目录直接挂在 Nginx 上，性能更好（需自行确保与后端同目录）：
     # location /uploads/ {
-    #     alias /home/ubuntu/mistake-book/uploads/;
+    #     alias /home/ubuntu/workplace/mistake-book/backend/uploads/;
     #     expires 1h;
     # }
 }
@@ -539,6 +608,7 @@ sudo systemctl start mistake-book
 **MySQL**
 
 ```bash
+sudo mkdir -p /backup
 # 备份（建议 crontab 每日 3:00）
 mysqldump -u mistakebook -p'<密码>' --single-transaction --routines --triggers mistakebook \
   | gzip > /backup/mistakebook-$(date +%F).sql.gz
@@ -547,11 +617,20 @@ mysqldump -u mistakebook -p'<密码>' --single-transaction --routines --triggers
 gunzip < /backup/mistakebook-2026-12-19.sql.gz | mysql -u mistakebook -p'<密码>' mistakebook
 ```
 
-**upload 目录**
+**上传目录**
 
 ```bash
-tar czf /backup/uploads-$(date +%F).tar.gz -C /home/ubuntu/mistake-book uploads
-# 恢复：tar xzf ... -C /home/ubuntu/mistake-book
+# 备份（路径与 UPLOAD_DIR 保持一致，上例为 backend/uploads）
+tar czf /backup/uploads-$(date +%F).tar.gz -C /home/ubuntu/workplace/mistake-book/backend uploads
+# 恢复
+tar xzf /backup/uploads-2026-12-19.tar.gz -C /home/ubuntu/workplace/mistake-book/backend
+```
+
+**定时任务示例**（`crontab -e`，密码建议写入 `~/.my.cnf` 的 `[client]` 段避免命令行暴露）：
+
+```cron
+0 3 * * * mysqldump --single-transaction --routines --triggers mistakebook | gzip > /backup/mistakebook-$(date +\%F).sql.gz
+30 3 * * * tar czf /backup/uploads-$(date +\%F).tar.gz -C /home/ubuntu/workplace/mistake-book/backend uploads
 ```
 
 **Redis**：Token/限流/疑难点均可再生，可不做持久化备份；但如果希望保留知识疑难点，可开启 AOF/RDB。
@@ -584,31 +663,34 @@ echo "kb静态   : $(curl -s -o /dev/null -w '%{http_code}' $BASE/knowledge/grad
 | 登录被锁 429「密码错误次数过多」 | 触发登录限流（5 次/10 分钟）；等待 10 分钟或删除 Redis `login:fail:<username>` |
 | `/doc.html` 返回 404 | 预期行为（`DOCS_ENABLED=false`）；临时测试可设 `DOCS_ENABLED=true` 重启 |
 | 修改了 `application-local.yml` 不生效 | 该文件仅在 `local` profile 且位于 `backend/config/` 时读取；生产用环境变量 |
-| 启动时 Mongo 连接告警 | 未部署 Mongo 属正常，不影响启动；可忽略或按 §2.2 排除自动配置 |
+| 启动时 Mongo 连接告警 | 未部署 Mongo 属正常，不影响启动；可忽略或按 §2.3 排除自动配置 |
 
 ---
 
 ## 11. 回滚方案
 
-发布前保留以下三样即可随时回滚：
+发布前保留以下三样即可随时回滚（在项目根目录 `/home/ubuntu/workplace/mistake-book` 下执行）：
 
 ```bash
+TS=$(date +%Y%m%d%H%M)
 # 1) 旧后端 jar
-cp backend/target/mistake-book-1.0.0.jar /backup/mistake-book-1.0.0.jar.$(date +%Y%m%d%H%M)
+cp backend/target/mistake-book-1.0.0.jar /backup/mistake-book-1.0.0.jar.$TS
 # 2) 旧前端 dist
-tar czf /backup/frontend-dist-$(date +%Y%m%d%H%M).tar.gz -C frontend dist
+tar czf /backup/frontend-dist-$TS.tar.gz -C frontend dist
 # 3) 发布前数据库快照
-mysqldump ... | gzip > /backup/mistakebook-pre-release.sql.gz
+mysqldump -u mistakebook -p'<密码>' --single-transaction mistakebook | gzip > /backup/mistakebook-pre-release.sql.gz
 ```
 
-回滚步骤：
+回滚步骤（把 `<时间戳>` 换成上面备份时的 `$TS`）：
 
 ```bash
+cd /home/ubuntu/workplace/mistake-book
 sudo systemctl stop mistake-book
 cp /backup/mistake-book-1.0.0.jar.<时间戳> backend/target/mistake-book-1.0.0.jar
 sudo systemctl start mistake-book
 # 前端
-sudo rsync -a --delete /backup/frontend-dist-<时间戳>/ /var/www/mistake-book/
+mkdir -p /tmp/fe-rollback && tar xzf /backup/frontend-dist-<时间戳>.tar.gz -C /tmp/fe-rollback
+sudo rsync -a --delete /tmp/fe-rollback/dist/ /var/www/mistake-book/
 # 如涉及表结构变更导致不兼容，按需恢复数据库快照
 gunzip < /backup/mistakebook-pre-release.sql.gz | mysql -u mistakebook -p'<密码>' mistakebook
 ```
@@ -624,10 +706,13 @@ gunzip < /backup/mistakebook-pre-release.sql.gz | mysql -u mistakebook -p'<密�
 # 后端：复制模板并按需填本地库密码（已 gitignore）
 cp backend/src/main/resources/application-local.yml.example backend/config/application-local.yml
 cd backend && mvn spring-boot:run            # 默认 profile=local，读取 backend/config/application-local.yml
+# 注意：必须在 backend/ 目录下启动；否则 Spring Boot 找不到 ./config/application-local.yml
+# 也可用 --spring.config.additional-location=file:/绝对路径/application-local.yml 指定
 
 # 前端
 cd frontend && npm install && npm run dev     # http://localhost:3000，/api 代理到 127.0.0.1:9999
 ```
+完整的本地全链路部署（含验证步骤）见 §4.5。
 
 **Q2：生产能不能继续用 `application.yml` 里写死的连接串？**
 不能。仓库及 git 历史中曾出现过的明文密钥必须视为已泄露：先轮换 MySQL/Redis 密码和 JWT secret，再只通过环境变量下发。
@@ -645,8 +730,26 @@ cd frontend && npm install && npm run dev     # http://localhost:3000，/api 代
 同时迁移 `MYSQL` 数据与 `UPLOAD_DIR` 目录（图片 URL 是 `/uploads/<文件名>`，数据库里只存相对路径），两者缺一不可。
 
 **Q7：服务器上需要装 MongoDB 吗？**
-当前业务不需要（仅遗留 StudyLog 代码引用），可不部署；启动告警不影响运行。
+当前业务不需要（仅遗留 StudyLog 代码引用），可不部署；启动时会有连接失败告警（实测不影响启动，`/api/mistakes` 仍正常返回 401）。
+
+**Q8：完全离线本地部署怎么起 MySQL/Redis？**
+本机已装 Docker 时可直接用容器（数据卷持久化）：
+
+```bash
+docker run -d --name mb-mysql -p 3306:3306 \
+  -e MYSQL_ROOT_PASSWORD=localpass -e MYSQL_DATABASE=mistakebook \
+  --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci \
+  -v mb-mysql-data:/var/lib/mysql mysql:8.0
+
+docker run -d --name mb-redis -p 6379:6379 -v mb-redis-data:/data redis:7
+```
+
+然后把 `backend/config/application-local.yml` 中的 `spring.datasource` 与 `spring.data.redis` 指向 `127.0.0.1`（Redis 无密码时留空 `password:`）。
+
+**Q9：`npm ci` / `npm install` 报 `ENOTFOUND mirrors.tencentyun.com` 怎么办？**
+旧版 `frontend/package-lock.json` 的 `resolved` 地址指向腾讯云内网镜像，外部机器无法解析。现已把锁文件中的地址统一改为 `https://registry.npmmirror.com`；如果拉到的是旧锁文件，可执行
+`sed -i 's#http://mirrors.tencentyun.com/npm/#https://registry.npmmirror.com/#g' frontend/package-lock.json` 后重试，或临时 `npm install --registry=https://registry.npmmirror.com`。
 
 ---
 
-*文档生成日期：2026-12-19。与代码不一致时以代码（`application.yml` 与各端配置）为准，并在本文档同步更新。*
+*文档生成日期：2026-12-19（2026-12-20 复核修订）。与代码不一致时以代码（`application.yml` 与各端配置）为准，并在本文档同步更新。*
