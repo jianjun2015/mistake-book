@@ -6,7 +6,7 @@ from fastapi.responses import StreamingResponse
 import json
 import httpx
 import logging
-from config import LLM_BASE_URL, LLM_API_KEY, LLM_MODEL, KB_API_URL
+from config import LLM_CANDIDATES, KB_API_URL
 from services.intent_service import classify_intent
 from services.cache_service import get_cached_answer, cache_answer
 from services.chat_engine import _match_faq, SYSTEM_PROMPT
@@ -75,26 +75,37 @@ async def stream_chat(session_id: int, request: Request):
         sys_msg = SYSTEM_PROMPT.format(context=ctx or "(无内容)", question=question)
         msgs = [{"role": "system", "content": sys_msg}, {"role": "user", "content": question}]
         full = ""
-        try:
-            async with httpx.AsyncClient(timeout=60) as c:
-                async with c.stream("POST", f"{LLM_BASE_URL}/chat/completions",
-                    headers={"Authorization": f"Bearer {LLM_API_KEY}", "Content-Type": "application/json"},
-                    json={"model": LLM_MODEL, "messages": msgs, "temperature": 0.3, "max_tokens": 150, "stream": True}
-                ) as resp:
-                    async for line in resp.aiter_lines():
-                        if line.startswith("data: ") and line != "data: [DONE]":
-                            try:
-                                d = json.loads(line[6:])
-                                delta = d.get("choices", [{}])[0].get("delta", {}).get("content", "")
-                                if delta:
-                                    full += delta
-                                    yield f"data: {json.dumps({'type':'text','content':delta})}\n\n"
-                            except:
-                                pass
-        except Exception as e:
-            logger.error(f"LLM: {e}")
-            if not full:
-                yield f"data: {json.dumps({'type':'text','content':'抱歉，系统繁忙。'})}\n\n"
+        # 多通道降级：方舟 → MiMo
+        for cand in LLM_CANDIDATES:
+            try:
+                async with httpx.AsyncClient(timeout=60) as c:
+                    async with c.stream("POST", f"{cand['base_url']}/chat/completions",
+                        headers={"Authorization": f"Bearer {cand['api_key']}", "Content-Type": "application/json"},
+                        json={"model": cand["model"], "messages": msgs, "temperature": 0.3, "max_tokens": 150, "stream": True}
+                    ) as resp:
+                        if resp.status_code != 200:
+                            body = (await resp.aread()).decode(errors="ignore")[:200]
+                            logger.warning(f"LLM通道[{cand['name']}] HTTP {resp.status_code}: {body}")
+                            continue
+                        async for line in resp.aiter_lines():
+                            if line.startswith("data: ") and line != "data: [DONE]":
+                                try:
+                                    d = json.loads(line[6:])
+                                    delta = d.get("choices", [{}])[0].get("delta", {}).get("content", "")
+                                    if delta:
+                                        full += delta
+                                        yield f"data: {json.dumps({'type':'text','content':delta})}\n\n"
+                                except:
+                                    pass
+                if full:
+                    logger.info(f"LLM通道[{cand['name']}] 流式成功")
+                    break
+            except Exception as e:
+                logger.warning(f"LLM通道[{cand['name']}] 异常: {e}")
+                continue
+        if not full:
+            logger.error("所有 LLM 通道均失败")
+            yield f"data: {json.dumps({'type':'text','content':'抱歉，系统繁忙。'})}\n\n"
 
         if full and "抱歉" not in full:
             cache_answer(question, {"answer": full, "action": "reply", "citations": cites})

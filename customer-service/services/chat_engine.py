@@ -5,7 +5,7 @@ import httpx
 import time
 import logging
 from typing import Dict, List
-from config import LLM_BASE_URL, LLM_API_KEY, LLM_MODEL, KB_API_URL
+from config import LLM_CANDIDATES, KB_API_URL
 from services.intent_service import classify_intent
 from services.cache_service import get_cached_answer, cache_answer
 
@@ -30,7 +30,6 @@ async def get_llm_client() -> httpx.AsyncClient:
         _llm_client = httpx.AsyncClient(
             timeout=httpx.Timeout(60.0, connect=5.0),
             limits=httpx.Limits(max_connections=5, max_keepalive_connections=3),
-            headers={"Authorization": f"Bearer {LLM_API_KEY}", "Content-Type": "application/json"}
         )
     return _llm_client
 
@@ -130,24 +129,37 @@ async def chat_with_rag(question: str, session_history: List[Dict] = None) -> Di
     messages.append({"role": "user", "content": question})
     
     t0 = time.time()
-    try:
-        client = await get_llm_client()
-        resp = await client.post(
-            f"{LLM_BASE_URL}/chat/completions",
-            json={
-                "model": LLM_MODEL,
-                "messages": messages,
-                "temperature": 0.3,
-                "max_tokens": 150
-            }
-        )
-        data = resp.json()
-        answer = data["choices"][0]["message"]["content"]
-        llm_time = int((time.time() - t0) * 1000)
-        logger.info(f"LLM: {llm_time}ms, KB: {kb_time}ms")
-    except Exception as e:
-        llm_time = int((time.time() - t0) * 1000)
-        logger.error(f"LLM失败({llm_time}ms): {e}")
+    answer = ""
+    llm_time = 0
+    # 多通道降级：方舟 → MiMo，前一个失败自动尝试下一个
+    for cand in LLM_CANDIDATES:
+        try:
+            client = await get_llm_client()
+            resp = await client.post(
+                f"{cand['base_url']}/chat/completions",
+                headers={"Authorization": f"Bearer {cand['api_key']}", "Content-Type": "application/json"},
+                json={
+                    "model": cand["model"],
+                    "messages": messages,
+                    "temperature": 0.3,
+                    "max_tokens": 150
+                }
+            )
+            if resp.status_code != 200:
+                logger.warning(f"LLM通道[{cand['name']}] HTTP {resp.status_code}: {resp.text[:200]}")
+                continue
+            data = resp.json()
+            text = data["choices"][0]["message"]["content"]
+            if text and text.strip():
+                answer = text
+                logger.info(f"LLM通道[{cand['name']}] 成功: {int((time.time() - t0) * 1000)}ms, KB: {kb_time}ms")
+                break
+        except Exception as e:
+            logger.warning(f"LLM通道[{cand['name']}] 异常: {e}")
+            continue
+    llm_time = int((time.time() - t0) * 1000)
+    if not answer:
+        logger.error(f"所有 LLM 通道均失败（{llm_time}ms）")
         answer = "抱歉，系统繁忙，请稍后再试或转人工客服。"
     
     result = {
