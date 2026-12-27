@@ -26,10 +26,24 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL: str = "BAAI/bge-m3"  # 或 "shibing624/text2vec-base-chinese"
     EMBEDDING_DIMENSION: int = 1024
     
-    # LLM配置
+    # LLM配置（多通道，按顺序尝试，密钥只从环境变量读取，不写死）
+    # 主通道：火山方舟 Coding 套餐
+    ARK_API_KEY: str = ""
+    ARK_API_BASE: str = "https://ark.cn-beijing.volces.com/api/coding/v3"
+    ARK_MODEL: str = "doubao-seed-2.1-pro"
+    # 备用通道：小米 MiMo
     MIMO_API_KEY: str = ""
     MIMO_API_BASE: str = "https://token-plan-cn.xiaomimimo.com/v1"
     MIMO_MODEL: str = "mimo-v2.6-pro"
+
+    @property
+    def LLM_CANDIDATES(self):
+        """候选通道列表（过滤掉没有 Key 的）"""
+        cands = [
+            {"name": "火山方舟", "base_url": self.ARK_API_BASE, "api_key": self.ARK_API_KEY, "model": self.ARK_MODEL},
+            {"name": "小米MiMo", "base_url": self.MIMO_API_BASE, "api_key": self.MIMO_API_KEY, "model": self.MIMO_MODEL},
+        ]
+        return [c for c in cands if c["api_key"]]
     
     # 文件存储配置
     UPLOAD_DIR: str = "./data/uploads"
@@ -48,6 +62,8 @@ class Settings(BaseSettings):
     
     class Config:
         env_file = ".env"
+        extra = "ignore"
+        # MIMO_API_KEY / ARK_API_KEY 由 systemd EnvironmentFile 或 .env 注入
         case_sensitive = True
 
 

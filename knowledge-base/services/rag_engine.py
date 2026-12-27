@@ -3,41 +3,62 @@ RAG问答引擎 - 检索增强生成
 """
 import uuid
 import json
+import logging
 import httpx
+
+logger = logging.getLogger(__name__)
 from typing import List, Dict, Any, Optional
 from config.settings import settings
 from services.vector_store import get_vector_store
 
 
 class LLMClient:
-    """LLM客户端 - 支持MiMo/OpenAI兼容接口"""
-    
+    """LLM客户端 - 多通道（方舟 → MiMo），前一个失败自动降级"""
+
     def __init__(self):
-        self.api_key = settings.MIMO_API_KEY
-        self.api_base = settings.MIMO_API_BASE
-        self.model = settings.MIMO_MODEL
-    
-    async def generate(self, messages: List[Dict[str, str]], 
+        self.candidates = settings.LLM_CANDIDATES
+        # 兼容旧代码的属性访问
+        if self.candidates:
+            self.api_key = self.candidates[0]["api_key"]
+            self.api_base = self.candidates[0]["base_url"]
+            self.model = self.candidates[0]["model"]
+        else:
+            self.api_key = ""
+            self.api_base = settings.MIMO_API_BASE
+            self.model = settings.MIMO_MODEL
+
+    async def generate(self, messages: List[Dict[str, str]],
                        temperature: float = 0.7,
                        max_tokens: int = 1500) -> str:
-        """调用LLM生成"""
-        async with httpx.AsyncClient(timeout=60) as client:
-            resp = await client.post(
-                f"{self.api_base}/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {self.api_key}",
-                    "Content-Type": "application/json"
-                },
-                json={
-                    "model": self.model,
-                    "messages": messages,
-                    "temperature": temperature,
-                    "max_tokens": max_tokens
-                }
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            return data["choices"][0]["message"]["content"]
+        """调用LLM生成：按候选通道顺序尝试，全部失败才抛出"""
+        if not self.candidates:
+            raise RuntimeError("未配置任何 LLM 通道（请设置 ARK_API_KEY 环境变量）")
+
+        last_err = None
+        for cand in self.candidates:
+            try:
+                async with httpx.AsyncClient(timeout=60) as client:
+                    resp = await client.post(
+                        f"{cand['base_url']}/chat/completions",
+                        headers={
+                            "Authorization": f"Bearer {cand['api_key']}",
+                            "Content-Type": "application/json"
+                        },
+                        json={
+                            "model": cand["model"],
+                            "messages": messages,
+                            "temperature": temperature,
+                            "max_tokens": max_tokens
+                        }
+                    )
+                    resp.raise_for_status()
+                    data = resp.json()
+                    return data["choices"][0]["message"]["content"]
+            except Exception as e:
+                logger.warning(f"LLM通道 {cand['name']} 调用失败，尝试下一个: {e}")
+                last_err = e
+                continue
+        raise last_err if last_err else RuntimeError("LLM 调用失败")
 
 
 class RAGEngine:
