@@ -5,7 +5,7 @@ import {
   UnorderedListOutlined, PlusOutlined, DashboardOutlined, SearchOutlined,
   UserOutlined, LogoutOutlined, BookOutlined, AudioOutlined, EditOutlined, 
   CalculatorOutlined, RobotOutlined, ReadOutlined, ExperimentOutlined, LineChartOutlined,
-  DatabaseOutlined, CustomerServiceOutlined, TeamOutlined, SyncOutlined,
+  DatabaseOutlined, CustomerServiceOutlined, TeamOutlined, SyncOutlined, BarChartOutlined,
  } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 import { useAuth } from '../../context/AuthContext';
@@ -18,6 +18,7 @@ const menuItems: MenuProps['items'] = [
   { key: '/mistakes/add', icon: <PlusOutlined />, label: '添加错题' },
   { key: '/search', icon: <SearchOutlined />, label: '搜索错题' },
   { key: '/review', icon: <SyncOutlined />, label: '今日复习' },
+  { key: '/study-records', icon: <BarChartOutlined />, label: '学习记录' },
   { key: '/knowledge-summary', icon: <BookOutlined />, label: '知识总结' },
   { key: '/math-special', icon: <CalculatorOutlined />, label: '数学专项' },
   { key: '/learning-methods', icon: <ReadOutlined />, label: '学习方法' },

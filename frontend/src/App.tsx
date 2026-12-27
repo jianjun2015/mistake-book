@@ -12,6 +12,7 @@ const MistakeFormPage = lazy(() => import('./pages/MistakeForm'));
 const MistakeDetail = lazy(() => import('./pages/MistakeDetail'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
 const ReviewTodayPage = lazy(() => import('./pages/ReviewToday'));
+const StudyRecordsPage = lazy(() => import('./pages/StudyRecords'));
 const KnowledgeSummaryPage = lazy(() => import('./pages/knowledge-summary'));
 const PhoneticLearningPage = lazy(() => import('./pages/phonetic-learning'));
 const PhoneticPracticePage = lazy(() => import('./pages/phonetic-practice'));
@@ -57,6 +58,7 @@ const AppRoutes: React.FC = () => (
       <Route path="/mistakes/:id" element={<ProtectedRoute><MistakeDetail /></ProtectedRoute>} />
       <Route path="/search" element={<ProtectedRoute><SearchPage /></ProtectedRoute>} />
       <Route path="/review" element={<ProtectedRoute><ReviewTodayPage /></ProtectedRoute>} />
+      <Route path="/study-records" element={<ProtectedRoute><StudyRecordsPage /></ProtectedRoute>} />
       <Route path="/knowledge-summary" element={<ProtectedRoute><KnowledgeSummaryPage /></ProtectedRoute>} />
       <Route path="/phonetic-learning" element={<ProtectedRoute><PhoneticLearningPage /></ProtectedRoute>} />
       <Route path="/phonetic-practice" element={<ProtectedRoute><PhoneticPracticePage /></ProtectedRoute>} />

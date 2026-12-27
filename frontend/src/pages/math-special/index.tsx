@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Card, Tabs, Button, Space, Select, Modal, Tag, Collapse, message, List } from 'antd';
 import { DownloadOutlined, EyeOutlined, CalculatorOutlined, BulbOutlined, BookOutlined, ReloadOutlined, HistoryOutlined, DeleteOutlined } from '@ant-design/icons';
 import MainLayout from '../../components/layout/MainLayout';
+import { createStudyRecord } from '../../api/studyRecord';
 
 const { Panel } = Collapse;
 
@@ -551,6 +552,13 @@ const MathSpecialPage: React.FC = () => {
     setExamHistory(getExamHistory());
     setExamHtml(html);
     setShowExamModal(true);
+
+    // 同步到后端学习记录（原本只存浏览器 localStorage，换设备就丢）
+    createStudyRecord({
+      module: 'exam',
+      scene: grade + '年级',
+      detail: '数学专项试卷生成',
+    }).catch(() => {});
   };
 
   const handleDownloadPdf = (html?: string) => {

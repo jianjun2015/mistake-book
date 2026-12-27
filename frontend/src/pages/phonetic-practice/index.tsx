@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Card, Tabs, Button, Space, Radio, message, Select, Modal } from 'antd';
 import { SoundOutlined, CheckCircleOutlined, CloseCircleOutlined, DownloadOutlined, EyeOutlined } from '@ant-design/icons';
 import MainLayout from '../../components/layout/MainLayout';
+import { createStudyRecord } from '../../api/studyRecord';
 
 // 年级词汇数据
 const gradeVocabulary: Record<number, { word: string; phonetic: string }[]> = {
@@ -313,6 +314,16 @@ const PhoneticPracticePage: React.FC = () => {
       setSelectedAnswer(null);
       setShowResult(false);
     } else {
+      // 上报本次练习成绩（学习记录，用于统计）
+      createStudyRecord({
+        module: 'phonetic',
+        scene: grade + '年级',
+        totalCount: questions.length,
+        correctCount: score,
+        score: Math.round((score / questions.length) * 100),
+        detail: '音标练习',
+      }).catch(() => {});
+
       Modal.success({
         title: '练习完成',
         content: `得分：${score}/${questions.length}`,
