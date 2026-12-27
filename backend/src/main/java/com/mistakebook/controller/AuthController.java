@@ -51,11 +51,13 @@ public class AuthController {
 
     @Operation(summary = "用户退出登录")
     @PostMapping("/logout")
-    public Result<Void> logout() {
+    public Result<Void> logout(jakarta.servlet.http.HttpServletRequest request) {
         Long userId = UserContext.getCurrentUserId();
         log.info("用户退出登录: userId={}", userId);
         try {
-            userService.logout(userId);
+            String header = request.getHeader("Authorization");
+            String token = (header != null && header.startsWith("Bearer ")) ? header.substring(7) : null;
+            userService.logout(userId, token);
             log.info("用户退出成功: userId={}", userId);
             return Result.success("退出成功", null);
         } catch (Exception e) {

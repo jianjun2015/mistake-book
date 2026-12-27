@@ -85,8 +85,10 @@ public class UserServiceImpl implements UserService {
         String token = jwtUtil.generateToken(user.getId(), user.getUsername());
 
         // 将 Token 存入 Redis，过期时间与 JWT 一致
-        String redisKey = TOKEN_PREFIX + user.getId();
-        redisService.set(redisKey, token, jwtExpiration, TimeUnit.MILLISECONDS);
+        // key 带 token 指纹 → 支持多设备同时在线（原实现只存 token:{userId}，
+        // 导致任一设备重新登录会立刻把其他已登录会话挤下线）
+        String redisKey = tokenKey(user.getId(), token);
+        redisService.set(redisKey, user.getId().toString(), jwtExpiration, TimeUnit.MILLISECONDS);
         log.info("Token已存入Redis: userId={}, redisKey={}", user.getId(), redisKey);
 
         UserResponse userResponse = convertToResponse(user);
@@ -95,23 +97,50 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void logout(Long userId) {
+    public void logout(Long userId, String token) {
         log.info("用户退出登录: userId={}", userId);
-        // 从 Redis 中删除 Token
-        String redisKey = TOKEN_PREFIX + userId;
-        redisService.delete(redisKey);
-        log.info("Token已从Redis删除: userId={}, redisKey={}", userId, redisKey);
+        // 仅删除当前会话的 key，其他设备不受影响
+        Boolean deleted = redisService.delete(tokenKey(userId, token));
+        log.info("Token已从Redis删除: userId={}, deleted={}", userId, deleted);
+    }
+
+    @Override
+    public void logoutAll(Long userId) {
+        long removed = redisService.deleteByPattern(TOKEN_PREFIX + userId + ":*");
+        log.info("已退出全部设备: userId={}, removed={}", userId, removed);
     }
 
     /**
      * 验证 Token 是否有效（在 Redis 中存在）
      */
     public boolean isTokenValid(Long userId, String token) {
-        String redisKey = TOKEN_PREFIX + userId;
-        Object cachedToken = redisService.get(redisKey);
-        boolean valid = cachedToken != null && cachedToken.toString().equals(token);
+        boolean valid = redisService.get(tokenKey(userId, token)) != null;
         log.debug("Token验证: userId={}, valid={}", userId, valid);
         return valid;
+    }
+
+    /**
+     * Redis 中该会话的 key：token:{userId}:{token哈希前16位}
+     * 用 hash 而不是原 token，避免 Redis 里出现明文凭据
+     */
+    private String tokenKey(Long userId, String token) {
+        String digest = sha256Hex(token).substring(0, 16);
+        return TOKEN_PREFIX + userId + ":" + digest;
+    }
+
+    private String sha256Hex(String raw) {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] bytes = md.digest(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(bytes.length * 2);
+            for (byte b : bytes) {
+                sb.append(Character.forDigit((b >> 4) & 0xF, 16));
+                sb.append(Character.forDigit(b & 0xF, 16));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            throw new IllegalStateException("SHA-256 不可用", e);
+        }
     }
 
     @Override

@@ -15,9 +15,14 @@ public interface UserService {
     LoginResponse login(LoginRequest request);
 
     /**
-     * 用户退出登录
+     * 用户退出登录（仅注销当前会话，不影响该用户其他设备）
      */
-    void logout(Long userId);
+    void logout(Long userId, String token);
+
+    /**
+     * 退出该用户全部设备
+     */
+    void logoutAll(Long userId);
 
     /**
      * 验证 Token 是否有效
