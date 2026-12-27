@@ -199,6 +199,20 @@ public class MistakeServiceImpl implements MistakeService {
         return subjects;
     }
 
+    @Override
+    public java.util.Map<String, Long> getStatistics(Long userId) {
+        long total = mistakeRepository.countByUserId(userId);
+        long unmastered = mistakeRepository.countByUserIdAndStatus(userId, 0);
+        long half = mistakeRepository.countByUserIdAndStatus(userId, 1);
+        long mastered = mistakeRepository.countByUserIdAndStatus(userId, 2);
+        java.util.Map<String, Long> result = new java.util.LinkedHashMap<>();
+        result.put("total", total);
+        result.put("unmastered", unmastered);
+        result.put("halfMastered", half);
+        result.put("mastered", mastered);
+        return result;
+    }
+
     private MistakeResponse convertToResponse(Mistake mistake) {
         MistakeResponse response = new MistakeResponse();
         response.setId(mistake.getId());

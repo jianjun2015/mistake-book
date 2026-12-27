@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Card, Row, Col, Progress, Empty } from 'antd';
 import { BookOutlined, FireOutlined, CheckCircleOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import MainLayout from '../components/layout/MainLayout';
-import { getMistakeList } from '../api/mistake';
+import { getMistakeList, getMistakeStatistics } from '../api/mistake';
 import type { Mistake } from '../types';
 import type { PageResponse } from '../types';
 
@@ -23,13 +23,14 @@ const DashboardPage: React.FC = () => {
         const data = res.data as PageResponse<Mistake>;
         setRecentMistakes(data.content);
 
-        // Count by status
-        const all = data.content;
+        // 统计走全量接口：原实现只用当前页 5 条计数，超过一页的错题会漏掉
+        const statRes = await getMistakeStatistics();
+        const s = statRes.data;
         setStats({
-          total: data.totalElements,
-          unmastered: all.filter((m) => m.status === 0).length,
-          mastered: all.filter((m) => m.status === 2).length,
-          halfMastered: all.filter((m) => m.status === 1).length,
+          total: s.total,
+          unmastered: s.unmastered,
+          halfMastered: s.halfMastered,
+          mastered: s.mastered,
         });
       } catch (error) {
         console.error('获取数据失败', error);

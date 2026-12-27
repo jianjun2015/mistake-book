@@ -8,6 +8,11 @@ export const getMistakeList = (page: number = 1, size: number = 10) => {
   });
 };
 
+// 错题统计（全量，用于首页仪表盘）
+export const getMistakeStatistics = () => {
+  return request.get<any, ApiResponse<{ total: number; unmastered: number; halfMastered: number; mastered: number }>>('/mistakes/statistics');
+};
+
 // 获取错题详情
 export const getMistake = (id: number) => {
   return request.get<any, ApiResponse<Mistake>>(`/mistakes/${id}`);

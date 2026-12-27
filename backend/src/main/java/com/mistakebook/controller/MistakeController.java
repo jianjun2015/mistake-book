@@ -49,6 +49,15 @@ public class MistakeController {
         }
     }
 
+    @Operation(summary = "错题统计（全量，用于首页仪表盘）")
+    @GetMapping("/statistics")
+    public Result<java.util.Map<String, Long>> statistics() {
+        Long userId = UserContext.getCurrentUserId();
+        java.util.Map<String, Long> data = mistakeService.getStatistics(userId);
+        log.info("错题统计: userId={}, data={}", userId, data);
+        return Result.success(data);
+    }
+
     @Operation(summary = "获取错题详情")
     @GetMapping("/{id}")
     public Result<MistakeResponse> getById(@PathVariable Long id) {

@@ -25,4 +25,8 @@ public interface MistakeRepository extends JpaRepository<Mistake, Long> {
 
     @Query("SELECT DISTINCT m.subject FROM Mistake m WHERE m.userId = :userId")
     List<String> findSubjectsByUserId(@Param("userId") Long userId);
+
+    long countByUserId(Long userId);
+
+    long countByUserIdAndStatus(Long userId, Integer status);
 }

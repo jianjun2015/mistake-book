@@ -53,4 +53,10 @@ public interface MistakeService {
      * 获取所有学科列表
      */
     List<String> getSubjects(Long userId);
+
+    /**
+     * 错题统计（全部数据，非当前页）
+     * 返回 total / unmastered / halfMastered / mastered
+     */
+    java.util.Map<String, Long> getStatistics(Long userId);
 }
