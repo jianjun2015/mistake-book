@@ -328,7 +328,7 @@ const PhoneticPracticePage: React.FC = () => {
     }
   };
 
-  // 英标练习 Tab
+  // 音标练习 Tab
   const practiceTab = (
     <div>
       <Card style={{ marginBottom: 16 }}>
@@ -434,14 +434,14 @@ const PhoneticPracticePage: React.FC = () => {
   );
 
   const tabItems = [
-    { key: 'practice', label: '✏️ 英标练习', children: practiceTab },
+    { key: 'practice', label: '✏️ 音标练习', children: practiceTab },
     { key: 'exam', label: '📋 试卷练习', children: examTab },
   ];
 
   return (
     <MainLayout>
       <div style={{ padding: 24 }}>
-        <h2 style={{ marginBottom: 24 }}>🔤 英标练习</h2>
+        <h2 style={{ marginBottom: 24 }}>🔤 音标练习</h2>
         <Tabs activeKey={activeTab} onChange={setActiveTab} items={tabItems} size="large" />
       </div>
     </MainLayout>
