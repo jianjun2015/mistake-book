@@ -50,6 +50,7 @@ public class MistakeServiceImpl implements MistakeService {
         mistake.setTags(request.getTags());
         mistake.setStatus(0); // 默认未掌握
         mistake.setReviewCount(0);
+        mistake.setNextReviewTime(java.time.LocalDateTime.now());
 
         Mistake saved = mistakeRepository.save(mistake);
         log.info("错题保存成功: id={}", saved.getId());
@@ -211,6 +212,38 @@ public class MistakeServiceImpl implements MistakeService {
         result.put("halfMastered", half);
         result.put("mastered", mastered);
         return result;
+    }
+
+    /** 艾宾浩斯复习间隔（天）：1 → 2 → 4 → 7 → 15 → 30 */
+    private static final int[] REVIEW_INTERVALS = {1, 2, 4, 7, 15, 30};
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public java.util.List<MistakeResponse> getTodayReview(Long userId) {
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        java.util.List<Mistake> due = mistakeRepository.findDueForReview(userId, now);
+        log.info("今日待复习: userId={}, count={}", userId, due.size());
+        return due.stream().map(this::convertToResponse).collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public MistakeResponse review(Long id) {
+        Mistake mistake = mistakeRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("错题不存在"));
+        int count = mistake.getReviewCount() == null ? 0 : mistake.getReviewCount();
+        count++;
+        mistake.setReviewCount(count);
+        // 复习满 6 次视为已掌握；未满则按曲线顺延
+        if (count >= REVIEW_INTERVALS.length + 1) {
+            mistake.setNextReviewTime(null);
+        } else {
+            int days = REVIEW_INTERVALS[Math.min(count - 1, REVIEW_INTERVALS.length - 1)];
+            mistake.setNextReviewTime(java.time.LocalDateTime.now().plusDays(days));
+        }
+        Mistake saved = mistakeRepository.save(mistake);
+        log.info("复习完成: id={}, reviewCount={}, nextReviewTime={}", id, saved.getReviewCount(), saved.getNextReviewTime());
+        return convertToResponse(saved);
     }
 
     private MistakeResponse convertToResponse(Mistake mistake) {

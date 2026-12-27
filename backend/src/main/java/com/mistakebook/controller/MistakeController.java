@@ -154,6 +154,23 @@ public class MistakeController {
         }
     }
 
+    @Operation(summary = "今日待复习列表（艾宾浩斯）")
+    @GetMapping("/review/today")
+    public Result<List<MistakeResponse>> todayReview() {
+        Long userId = UserContext.getCurrentUserId();
+        List<MistakeResponse> data = mistakeService.getTodayReview(userId);
+        log.info("今日待复习: userId={}, count={}", userId, data.size());
+        return Result.success(data);
+    }
+
+    @Operation(summary = "完成一次复习（顺延下次复习时间）")
+    @PutMapping("/{id}/review")
+    public Result<MistakeResponse> review(@PathVariable Long id) {
+        log.info("复习错题: id={}", id);
+        MistakeResponse data = mistakeService.review(id);
+        return Result.success("复习完成", data);
+    }
+
     @Operation(summary = "获取学科列表")
     @GetMapping("/subjects")
     public Result<List<String>> getSubjects() {

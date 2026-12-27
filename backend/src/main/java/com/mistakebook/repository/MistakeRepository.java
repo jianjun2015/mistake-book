@@ -29,4 +29,20 @@ public interface MistakeRepository extends JpaRepository<Mistake, Long> {
     long countByUserId(Long userId);
 
     long countByUserIdAndStatus(Long userId, Integer status);
+
+    /**
+     * 今日待复习：未掌握/半掌握，且（从未排过复习 或 复习时间已到）
+     * nextReviewTime 为空的历史数据也纳入，避免老数据永不出现
+     */
+    @Query("SELECT m FROM Mistake m WHERE m.userId = :userId AND (m.status IS NULL OR m.status <> 2) "
+            + "AND (m.nextReviewTime IS NULL OR m.nextReviewTime <= :now) "
+            + "ORDER BY m.nextReviewTime ASC, m.id ASC")
+    List<Mistake> findDueForReview(@Param("userId") Long userId, @Param("now") java.time.LocalDateTime now);
+
+    /**
+     * 统计今日待复习数量
+     */
+    @Query("SELECT COUNT(m) FROM Mistake m WHERE m.userId = :userId AND (m.status IS NULL OR m.status <> 2) "
+            + "AND (m.nextReviewTime IS NULL OR m.nextReviewTime <= :now)")
+    long countDueForReview(@Param("userId") Long userId, @Param("now") java.time.LocalDateTime now);
 }

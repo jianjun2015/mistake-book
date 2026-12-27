@@ -59,4 +59,14 @@ public interface MistakeService {
      * 返回 total / unmastered / halfMastered / mastered
      */
     java.util.Map<String, Long> getStatistics(Long userId);
+
+    /**
+     * 今日待复习列表（艾宾浩斯）
+     */
+    java.util.List<com.mistakebook.dto.MistakeResponse> getTodayReview(Long userId);
+
+    /**
+     * 完成一次复习：复习次数 +1，按艾宾浩斯曲线顺延下次复习时间
+     */
+    com.mistakebook.dto.MistakeResponse review(Long id);
 }

@@ -58,3 +58,13 @@ export const getMistakesBySubject = (subject: string, page: number = 1, size: nu
 export const getSubjects = () => {
   return request.get<any, ApiResponse<string[]>>('/mistakes/subjects');
 };
+
+// 今日待复习列表（艾宾浩斯）
+export const getTodayReview = () => {
+  return request.get<any, ApiResponse<Mistake[]>>('/mistakes/review/today');
+};
+
+// 完成一次复习（下次复习时间按艾宾浩斯曲线顺延）
+export const reviewMistake = (id: number) => {
+  return request.put<any, ApiResponse<Mistake>>(`/mistakes/${id}/review`);
+};

@@ -2,11 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Card, Row, Col, Progress, Empty } from 'antd';
 import { BookOutlined, FireOutlined, CheckCircleOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import MainLayout from '../components/layout/MainLayout';
-import { getMistakeList, getMistakeStatistics } from '../api/mistake';
+import { getMistakeList, getMistakeStatistics, getTodayReview } from '../api/mistake';
+import { useNavigate } from 'react-router-dom';
+import { Button } from 'antd';
 import type { Mistake } from '../types';
 import type { PageResponse } from '../types';
 
 const DashboardPage: React.FC = () => {
+  const navigate = useNavigate();
+  const [dueCount, setDueCount] = useState(0);
   const [stats, setStats] = useState({
     total: 0,
     unmastered: 0,
@@ -32,6 +36,10 @@ const DashboardPage: React.FC = () => {
           halfMastered: s.halfMastered,
           mastered: s.mastered,
         });
+
+        // 今日待复习数量（艾宾浩斯）
+        const due = await getTodayReview();
+        setDueCount(due.data.length);
       } catch (error) {
         console.error('获取数据失败', error);
       } finally {
@@ -99,6 +107,26 @@ const DashboardPage: React.FC = () => {
                 </Card>
               </Col>
             </Row>
+
+            {/* 今日复习提醒 */}
+            <Card
+              title={<>🔁 今日复习</>}
+              bordered={false}
+              style={{ marginBottom: 24 }}
+              extra={
+                <Button type="primary" size="small" onClick={() => navigate('/review')}>
+                  开始复习
+                </Button>
+              }
+            >
+              {dueCount > 0 ? (
+                <span style={{ color: '#faad14', fontWeight: 500 }}>
+                  今天有 <b>{dueCount}</b> 道错题到了复习时间，趁热打铁记更牢 💪
+                </span>
+              ) : (
+                <span style={{ color: '#52c41a' }}>今天的复习任务已全部完成 🎉</span>
+              )}
+            </Card>
 
             {/* Mastery Progress */}
             <Card title="掌握进度" bordered={false} style={{ marginBottom: 24 }}>
