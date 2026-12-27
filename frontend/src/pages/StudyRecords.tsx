@@ -69,8 +69,13 @@ const StudyRecordsPage: React.FC = () => {
       width: 140,
       render: (_, r) => (
         <span>
-          {r.correctCount != null && r.totalCount ? `${r.correctCount} / ${r.totalCount}` : '-'}
-          {r.score != null && <span style={{ color: '#1890ff', marginLeft: 8 }}>{r.score} 分</span>}
+          {r.correctCount != null && r.totalCount ? `${r.correctCount}/${r.totalCount}` : '-'}
+          {r.score != null && (
+            <>
+              <span style={{ color: '#bfbfbf', margin: '0 6px' }}>·</span>
+              <span style={{ color: '#1890ff' }}>{r.score} 分</span>
+            </>
+          )}
         </span>
       ),
     },

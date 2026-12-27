@@ -556,7 +556,7 @@ const MathSpecialPage: React.FC = () => {
     // 同步到后端学习记录（原本只存浏览器 localStorage，换设备就丢）
     createStudyRecord({
       module: 'exam',
-      scene: grade + '年级',
+      scene: { 3: '三年级', 4: '四年级', 5: '五年级' }[grade] || grade + '年级',
       detail: '数学专项试卷生成',
     }).catch(() => {});
   };

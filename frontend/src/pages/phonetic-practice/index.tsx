@@ -317,7 +317,7 @@ const PhoneticPracticePage: React.FC = () => {
       // 上报本次练习成绩（学习记录，用于统计）
       createStudyRecord({
         module: 'phonetic',
-        scene: grade + '年级',
+        scene: ['', '一年级', '二年级', '三年级', '四年级', '五年级'][grade] || grade + '年级',
         totalCount: questions.length,
         correctCount: score,
         score: Math.round((score / questions.length) * 100),

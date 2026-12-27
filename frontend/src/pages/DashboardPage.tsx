@@ -3,6 +3,7 @@ import { Card, Row, Col, Progress, Empty } from 'antd';
 import { BookOutlined, FireOutlined, CheckCircleOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import MainLayout from '../components/layout/MainLayout';
 import { getMistakeList, getMistakeStatistics, getTodayReview } from '../api/mistake';
+import { getStudyRecordSummary } from '../api/studyRecord';
 import { useNavigate } from 'react-router-dom';
 import { Button } from 'antd';
 import type { Mistake } from '../types';
@@ -11,6 +12,7 @@ import type { PageResponse } from '../types';
 const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const [dueCount, setDueCount] = useState(0);
+  const [studyCount, setStudyCount] = useState(0);
   const [stats, setStats] = useState({
     total: 0,
     unmastered: 0,
@@ -40,6 +42,10 @@ const DashboardPage: React.FC = () => {
         // 今日待复习数量（艾宾浩斯）
         const due = await getTodayReview();
         setDueCount(due.data.length);
+
+        // 累计练习次数
+        const study = await getStudyRecordSummary();
+        setStudyCount(study.data.totalCount);
       } catch (error) {
         console.error('获取数据失败', error);
       } finally {
@@ -107,6 +113,16 @@ const DashboardPage: React.FC = () => {
                 </Card>
               </Col>
             </Row>
+
+            {/* 练习统计入口 */}
+            <Card
+              title="📈 学习记录"
+              bordered={false}
+              style={{ marginBottom: 24 }}
+              extra={<Button type="link" onClick={() => navigate('/study-records')}>查看全部</Button>}
+            >
+              累计完成 <b style={{ color: '#1890ff' }}>{studyCount}</b> 次练习
+            </Card>
 
             {/* 今日复习提醒 */}
             <Card
