@@ -110,10 +110,16 @@ public class AiNewsService {
             "AI编程", today, false, "Cursor", "https://cursor.sh"));
         articles.add(createArticle("LangChain 3.0：Agent开发更简单",
             "LangChain发布3.0版本，简化Agent开发流程，新增可视化编排工具。",
-            "AI Agent", today, false, "LangChain", "https://langchain.com"));
+            "AI 智能体", today, false, "LangChain", "https://langchain.com"));
         articles.add(createArticle("Dify平台：零代码构建AI应用",
             "Dify发布新版本，支持可视化编排AI工作流，降低AI应用开发门槛。",
-            "AI Agent", today, false, "Dify", "https://dify.ai"));
+            "AI 智能体", today, false, "Dify", "https://dify.ai"));
+        articles.add(createArticle("Orca：一个窗口并排跑多个AI编程智能体",
+            "开源智能体开发环境Orca走红，每个任务独立git worktree，可同时指挥Claude Code、Codex、Cursor CLI等智能体，手机也能遥控。",
+            "AI 智能体", today, true, "Stably AI", "https://orca.dev"));
+        articles.add(createArticle("程序员的AI队友：终端智能体集体登场",
+            "Claude Code、Codex CLI、Gemini CLI、Cline等终端智能体普及，AI从「帮我写一行」变成「帮我把这个功能做完」。",
+            "AI 智能体", today, true, "Anthropic", "https://claude.com/product/claude-code"));
 
         return articles;
     }
