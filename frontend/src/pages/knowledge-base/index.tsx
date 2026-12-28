@@ -15,6 +15,7 @@ import {
   GlobalOutlined
 } from '@ant-design/icons';
 import request from '../../utils/kbRequest';
+import { createStudyRecord } from '../../api/studyRecord';
 
 const { Title, Text, Paragraph } = Typography;
 const { TabPane } = Tabs;
@@ -163,6 +164,13 @@ const KnowledgeBasePage: React.FC = () => {
       });
       setSearchResults(res.results || []);
       setSearchLatency(res.latency_ms || 0);
+      // 记一笔学习记录（知识库检索），方便回看孩子在查什么
+      createStudyRecord({
+        module: 'kb',
+        scene: searchType === 'vector' ? '语义检索' : '关键词检索',
+        totalCount: ((res as any).results || []).length,
+        detail: searchQuery.slice(0, 80),
+      }).catch(() => {});
     } catch (e) {
       message.error('搜索失败');
     }
@@ -193,6 +201,12 @@ const KnowledgeBasePage: React.FC = () => {
         citations: res.citations || [],
         sources: res.sources || []
       }]);
+      // 记一笔学习记录（知识库问答）
+      createStudyRecord({
+        module: 'kb_chat',
+        scene: ((res as any).citations || []).length > 0 ? '有引用' : '无引用',
+        detail: question.slice(0, 80),
+      }).catch(() => {});
     } catch (e) {
       message.error('问答失败');
     }

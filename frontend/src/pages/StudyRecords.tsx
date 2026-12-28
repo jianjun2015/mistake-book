@@ -13,6 +13,9 @@ const MODULE_LABEL: Record<string, { label: string; color: string }> = {
   phonetic: { label: '音标练习', color: 'blue' },
   math: { label: '数学专项', color: 'green' },
   exam: { label: '试卷生成', color: 'purple' },
+  thinking: { label: '思维题', color: 'orange' },
+  kb: { label: '知识检索', color: 'cyan' },
+  kb_chat: { label: '知识问答', color: 'geekblue' },
 };
 
 const StudyRecordsPage: React.FC = () => {
@@ -115,14 +118,26 @@ const StudyRecordsPage: React.FC = () => {
           {summary.modules.map((m) => (
             <Col xs={12} sm={6} key={m.module}>
               <Card>
-                <Statistic
-                  title={MODULE_LABEL[m.module]?.label || m.module}
-                  value={m.avgScore == null ? 0 : m.avgScore}
-                  suffix="分"
-                  prefix={<TrophyOutlined />}
-                  valueStyle={{ color: '#52c41a' }}
-                />
-                <div style={{ color: '#999', fontSize: 12 }}>共 {m.count} 次练习</div>
+                {m.avgScore == null ? (
+                  // 该模块不记分数（如试卷生成、知识检索/问答、记录数），只展示次数
+                  <Statistic
+                    title={MODULE_LABEL[m.module]?.label || m.module}
+                    value={m.count}
+                    suffix="次"
+                    prefix={<TrophyOutlined />}
+                  />
+                ) : (
+                  <Statistic
+                    title={MODULE_LABEL[m.module]?.label || m.module}
+                    value={m.avgScore}
+                    suffix="分"
+                    prefix={<TrophyOutlined />}
+                    valueStyle={{ color: '#52c41a' }}
+                  />
+                )}
+                <div style={{ color: '#999', fontSize: 12 }}>
+                  {m.avgScore == null ? '平均分不适用' : `共 ${m.count} 次练习`}
+                </div>
               </Card>
             </Col>
           ))}

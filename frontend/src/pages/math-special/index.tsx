@@ -506,8 +506,28 @@ ${grade === 3 ? `<p class="answer-item"><b>四、分数计算：</b>请自行验
 };
 
 // ==================== 思维题卡片 ====================
-const ThinkingProblemCard: React.FC<{ problem: { title: string; content: string; answer: string } }> = ({ problem }) => {
+// 同一次页面会话内同一道题只上报一次，避免反复展开折叠刷记录
+const reportedThinking = new Set<string>();
+
+const ThinkingProblemCard: React.FC<{
+  problem: { title: string; content: string; answer: string };
+  grade: number;
+}> = ({ problem, grade }) => {
   const [showAnswer, setShowAnswer] = useState(false);
+
+  const handleShow = () => {
+    setShowAnswer(true);
+    const key = `${grade}::${problem.title}`;
+    if (reportedThinking.has(key)) return;
+    reportedThinking.add(key);
+    createStudyRecord({
+      module: 'thinking',
+      scene: { 3: '三年级', 4: '四年级', 5: '五年级' }[grade] || grade + '年级',
+      totalCount: 1,
+      detail: problem.title,
+    }).catch(() => {});
+  };
+
   return (
     <Card size="small" style={{ marginBottom: 8 }}>
       <h4>{problem.title}</h4>
@@ -517,7 +537,7 @@ const ThinkingProblemCard: React.FC<{ problem: { title: string; content: string;
           <strong>答案：</strong>{problem.answer}
         </p>
       ) : (
-        <Button type="dashed" size="small" icon={<EyeOutlined />} onClick={() => setShowAnswer(true)}>查看答案</Button>
+        <Button type="dashed" size="small" icon={<EyeOutlined />} onClick={handleShow}>查看答案</Button>
       )}
     </Card>
   );
@@ -594,7 +614,7 @@ const MathSpecialPage: React.FC = () => {
         {(thinkingProblems[grade] || []).map((category, idx) => (
           <Panel header={`${category.category}（${category.problems.length}题）`} key={idx}>
             {category.problems.map((problem, pIdx) => (
-              <ThinkingProblemCard key={pIdx} problem={problem} />
+              <ThinkingProblemCard key={pIdx} problem={problem} grade={grade} />
             ))}
           </Panel>
         ))}
