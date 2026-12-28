@@ -20,6 +20,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
                         "/api/auth/register",
                         "/api/auth/login",
                         "/api/hello",
+                        "/api/health",
                         "/api/test/**",
                         "/api/ai-news/**",
                         "/api/ai-resources/**",
